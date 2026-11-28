@@ -660,6 +660,6 @@ subida y bajada de `a8d3f6c1e7b2` y `c5e8a1d4f7b3` generado sin conexión.
 |---|---|
 | E-P1 | Aplicar `a8d3f6c1e7b2` en HCVet y desplegarlo antes que Paku (Paku envía `autor_tipo`, `referencia_externa`, tipos nuevos y pide `evento.corregir`) |
 | E-P2 | Aplicar `c5e8a1d4f7b3` en Paku (se aplica sola al iniciar el contenedor) |
-| E-P3 | Confirmar D-113 a D-115 (propuestas por Claude) |
+| E-P3 | ~~Confirmar D-113 a D-115~~ Aprobadas por el usuario (2026-11-28). Por la precisión de D-113, Paku no encola ni envía anulaciones o correcciones sin la autorización del cliente (integración y registro de eventos) y cancela lo encolado si la revoca |
 | E-P4 | Probar en navegador el historial de peso (paku-web) y el historial clínico (paku-admin) |
 | E-P5 | Pantalla de corrección en los frontends (la API existe) y migración de historiales (bloque G) |

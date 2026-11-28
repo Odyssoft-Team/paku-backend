@@ -41,6 +41,9 @@ Anulación y corrección (§9.6)
 11. La corrección crea un registro nuevo del mismo tipo y anula el anterior, en Paku y en HCVet.
 12. Si se anula o corrige antes de que el alta llegue a HCVet, no se envía lo anulado; si el alta pudo haber llegado
     (sin respuesta), se espera su resultado.
+12b. (D-113) Anular o corregir en HCVet exige lo mismo que registrar: `integracion_hcvet` y `registro_eventos` concedidos
+    y el vínculo no revocado. Si el dueño revoca, no se encola nada nuevo y lo ya encolado se cancela al procesarse
+    (`SIN_CONSENTIMIENTO_EVENTOS`); lo ya registrado en HCVet se conserva y en Paku el registro se elimina igual.
 
 Peso (§10)
 13. `weight_record` se envía al historial de pesos de HCVet. El peso operativo (`pets.weight_kg`), la cotización, el

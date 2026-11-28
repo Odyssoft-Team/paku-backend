@@ -49,6 +49,13 @@ def _ultimos(filas) -> dict:
     return estado
 
 
+async def eventos_autorizados(repo: RepositorioHcvet, user_id: UUID) -> bool:
+    """Integración y registro de eventos concedidos (y no revocados) por el cliente en Paku. Lo exige todo envío de
+    historial, incluidas anulaciones y correcciones (HCVet D-113: la ausencia de registro en HCVet no autoriza)."""
+    decisiones = {t: f.concedido for t, f in _ultimos(await repo.consentimientos(user_id)).items()}
+    return bool(decisiones.get(c.INTEGRACION) and decisiones.get(c.REGISTRO_EVENTOS))
+
+
 def nueva_operacion(user_id: UUID, tipo: str, ahora: datetime, payload: dict) -> HcvetOperacionModel:
     op_id = uuid4()
     return HcvetOperacionModel(
@@ -76,13 +83,16 @@ class ServicioHistorialHcvet:
     async def _decisiones(self, user_id: UUID) -> dict:
         return {t: f.concedido for t, f in _ultimos(await self.repo.consentimientos(user_id)).items()}
 
-    async def _envia_eventos(self, user_id: UUID, pet_id: UUID) -> bool:
-        """Integración y registro de eventos concedidos en Paku, vínculo no revocado y mascota vinculada."""
-        decisiones = await self._decisiones(user_id)
-        if not (decisiones.get(c.INTEGRACION) and decisiones.get(c.REGISTRO_EVENTOS)):
+    async def _modifica_eventos(self, user_id: UUID) -> bool:
+        """Autorización del cliente en Paku y vínculo no revocado: sin ambos no se registra, anula ni corrige nada."""
+        if not await eventos_autorizados(self.repo, user_id):
             return False
         vinculo = await self.repo.vinculo(user_id)
-        if vinculo is None or vinculo.estado == s.VINCULO_REVOCADO:
+        return vinculo is not None and vinculo.estado != s.VINCULO_REVOCADO
+
+    async def _envia_eventos(self, user_id: UUID, pet_id: UUID) -> bool:
+        """Integración y registro de eventos concedidos en Paku, vínculo no revocado y mascota vinculada."""
+        if not await self._modifica_eventos(user_id):
             return False
         mascota = await self.repo.vinculo_mascota(pet_id)
         return mascota is not None and mascota.estado != m.DESVINCULADA
@@ -112,6 +122,8 @@ class ServicioHistorialHcvet:
         fila = await self.repo.vinculo_registro(record_id)
         if fila is None or fila.estado in (h.ANULADO, h.CORREGIDO, h.CANCELADO):
             return False
+        if not await self._modifica_eventos(fila.user_id):
+            return False  # revocado: no se modifica nada en HCVet (lo ya registrado se conserva)
         ahora = self.ahora()
         await self.repo.agregar_operacion(nueva_operacion(fila.user_id, s.ANULACION_HISTORIAL, ahora,
                                                           {"record_id": str(record_id), "motivo": motivo[:300]}))
@@ -123,6 +135,8 @@ class ServicioHistorialHcvet:
         fila = await self.repo.vinculo_registro(record_id)
         if fila is None or fila.estado in (h.ANULADO, h.CORREGIDO, h.CANCELADO):
             return await self.al_registrar(nuevo_record_id)  # el anterior no estaba en HCVet: el nuevo va como alta
+        if not await self._modifica_eventos(fila.user_id):
+            return False
         ahora = self.ahora()
         await self.repo.guardar_vinculo_registro(HcvetRegistroModel(
             record_id=nuevo_record_id, pet_id=fila.pet_id, user_id=fila.user_id, entidad=fila.entidad,
@@ -191,6 +205,9 @@ class ProcesadorHistorial:
             return
         if vinculo is None or vinculo.estado in (s.VINCULO_FALLIDO, s.VINCULO_CONFLICTO, s.VINCULO_REVOCADO):
             self.base._cerrar(op, s.CANCELADO, s.AUTORIZACION_NO_VIGENTE)
+            return
+        if not await eventos_autorizados(self.repo, fila.user_id):  # revocado después de encolar
+            self.base._cerrar(op, s.CANCELADO, SIN_AUTORIZACION_EVENTOS)
             return
         if vinculo.estado != s.VINCULADO:
             self.base._volver(op, s.PENDIENTE, s.ESPERA_VINCULO, en=ESPERA)

@@ -293,6 +293,35 @@ def test_revocar_la_integracion_cancela_los_envios():
     assert repo.de_registro(r.id)[0].estado == s.CANCELADO
 
 
+def _revocar_eventos(repo, u):
+    correr(servicio(repo).decidir(u.id, [c.Decision(c.REGISTRO_EVENTOS, False, c.VERSION_TEXTOS)], canal="web",
+                                  ip=None, user_agent=None))
+
+
+def test_con_el_registro_de_eventos_revocado_no_se_anula_ni_corrige():
+    """HCVet D-113: Paku necesita la autorización del cliente; revocada, no modifica nada en HCVet."""
+    repo, u, pet = preparado()
+    r = _sincronizado(repo, pet)
+    _revocar_eventos(repo, u)
+    nuevo = repo.agregar_record(pet)
+    assert correr(hist(repo).al_anular(r.id)) is False
+    assert correr(hist(repo).al_corregir(r.id, nuevo.id)) is False
+    assert repo.de_registro(r.id, s.ANULACION_HISTORIAL) == [] and repo.de_registro(r.id, s.CORRECCION_HISTORIAL) == []
+    assert repo.filas_r[r.id].estado == h.SINCRONIZADO and nuevo.id not in repo.filas_r
+
+
+def test_revocar_el_registro_de_eventos_cancela_lo_encolado():
+    repo, u, pet = preparado()
+    r = repo.agregar_record(pet)
+    correr(hist(repo).al_registrar(r.id))
+    _revocar_eventos(repo, u)
+    hcvet = HcvetSimulado({("POST", "/mascotas/321/eventos"): evento_ok(903)})
+    correr(procesador(repo, hcvet).procesar())
+    (op,) = repo.de_registro(r.id)
+    assert (op.estado, op.motivo) == (s.CANCELADO, servicio_historial.SIN_AUTORIZACION_EVENTOS)
+    assert hcvet.cuerpos("POST", "/mascotas/321/eventos") == []
+
+
 # --- Historial consolidado (§9.5) ---
 
 OTROS = {
