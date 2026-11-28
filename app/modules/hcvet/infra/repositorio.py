@@ -14,6 +14,7 @@ from app.modules.hcvet.infra.models import (
     HcvetConsentimientoModel,
     HcvetMascotaModel,
     HcvetOperacionModel,
+    HcvetRegistroModel,
     HcvetVinculoModel,
 )
 
@@ -39,6 +40,11 @@ class RepositorioHcvet(Protocol):
     async def vinculos_mascotas(self, user_id: UUID) -> list[HcvetMascotaModel]: ...
     async def guardar_vinculo_mascota(self, fila: HcvetMascotaModel) -> None: ...
     async def crear_mascota(self, pet: Any) -> None: ...
+    # Historial (feature 0031)
+    async def registro_paku(self, record_id: UUID) -> Any: ...
+    async def vinculo_registro(self, record_id: UUID) -> Optional[HcvetRegistroModel]: ...
+    async def vinculos_registros(self, record_ids: list[UUID]) -> list[HcvetRegistroModel]: ...
+    async def guardar_vinculo_registro(self, fila: HcvetRegistroModel) -> None: ...
 
 
 def condicion_vencida(ahora: datetime):
@@ -167,6 +173,27 @@ class PostgresRepositorioHcvet:
         return list(resultado.scalars())
 
     async def guardar_vinculo_mascota(self, fila: HcvetMascotaModel) -> None:
+        self.session.add(fila)
+
+    # --- Historial (feature 0031) ---
+
+    async def registro_paku(self, record_id: UUID) -> Any:
+        """El registro de Pet-records (también eliminado: ``deleted_at`` lo indica)."""
+        from app.modules.pet_records.infra.models import PetRecordModel
+
+        return await self.session.get(PetRecordModel, record_id)
+
+    async def vinculo_registro(self, record_id: UUID) -> Optional[HcvetRegistroModel]:
+        return await self.session.get(HcvetRegistroModel, record_id)
+
+    async def vinculos_registros(self, record_ids: list[UUID]) -> list[HcvetRegistroModel]:
+        if not record_ids:
+            return []
+        resultado = await self.session.execute(
+            select(HcvetRegistroModel).where(HcvetRegistroModel.record_id.in_(record_ids)))
+        return list(resultado.scalars())
+
+    async def guardar_vinculo_registro(self, fila: HcvetRegistroModel) -> None:
         self.session.add(fila)
 
     async def crear_mascota(self, pet: Any) -> None:

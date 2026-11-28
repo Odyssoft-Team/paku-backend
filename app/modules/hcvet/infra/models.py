@@ -93,6 +93,31 @@ class HcvetMascotaModel(Base):
     desvinculado_en: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
 
 
+class HcvetRegistroModel(Base):
+    """Vínculo de un registro de Pet-records con su evento o peso en HCVet (feature 0031, migración ``c5e8a1d4f7b3``).
+
+    Una fila por registro de Paku que se envía a HCVet. No es una copia del historial: el contenido vive en
+    ``pet_records`` (lo de Paku) y en HCVet (lo compartido). ``corrige_record_id``: el registro de Paku que este corrige.
+    """
+
+    __tablename__ = "hcvet_registros"
+
+    record_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), ForeignKey("pet_records.id", ondelete="CASCADE"),
+                                            primary_key=True)
+    pet_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), ForeignKey("pets.id", ondelete="CASCADE"),
+                                         nullable=False, index=True)
+    user_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"),
+                                          nullable=False)
+    entidad: Mapped[str] = mapped_column(String(10), nullable=False)  # evento | peso
+    hcvet_id: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    estado: Mapped[str] = mapped_column(String(20), nullable=False)
+    motivo: Mapped[Optional[str]] = mapped_column(String(40), nullable=True)
+    corrige_record_id: Mapped[Optional[UUID]] = mapped_column(Uuid(as_uuid=True), nullable=True)
+    creado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
+    actualizado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
+    sincronizado_en: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
 class HcvetOperacionModel(Base):
     """Outbox de operaciones hacia HCVet (REQUIREMENTS §11). Se escribe en la misma transacción que el cambio en Paku.
 

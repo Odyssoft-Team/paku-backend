@@ -1,6 +1,6 @@
 ---
 feature: 0030-integracion-mascotas-hcvet
-estado: in-progress   # implementada sin desplegar; migraciones b7d4f2a9c6e1 (Paku) y f6b1d8a3c5e9 (HCVet) sin aplicar
+estado: in-progress   # cerrada en implementación (2026-11-28, D-108 a D-111 aprobadas); falta desplegar: migraciones b7d4f2a9c6e1 (Paku) y f6b1d8a3c5e9 (HCVet) sin aplicar
 repos: [paku-backend, paku-web, paku-vet-dev, hcvet-backend]
 creado: 2026-11-28
 ---

@@ -57,7 +57,14 @@ ENTIDAD_MASCOTA = "mascota"
 REGISTRO_MASCOTA = "registrar_mascota"  # POST /mascotas con Idempotency-Key
 ACTUALIZACION_MASCOTA = "actualizar_mascota"  # PATCH /mascotas/{id} con datos_al
 TIPOS_MASCOTA = (REGISTRO_MASCOTA, ACTUALIZACION_MASCOTA)
-TIPOS_OPERACION = (ALTA, CONSENTIMIENTO, ACTUALIZACION, REVOCACION, REVISION_ACCESO, *TIPOS_MASCOTA)
+# Historial (feature 0031). ``payload`` = {"record_id": ...} (+ "nuevo_record_id" en la corrección, "motivo" en la
+# anulación, "cuerpo" enviado la primera vez). Eventos y pesos: el endpoint lo decide ``hcvet_registros.entidad``.
+ENTIDAD_REGISTRO = "registro"
+REGISTRO_HISTORIAL = "registrar_historial"  # POST …/eventos | …/pesos con Idempotency-Key
+ANULACION_HISTORIAL = "anular_historial"  # POST …/{id}/anulacion
+CORRECCION_HISTORIAL = "corregir_historial"  # POST …/{id}/correccion
+TIPOS_HISTORIAL = (REGISTRO_HISTORIAL, ANULACION_HISTORIAL, CORRECCION_HISTORIAL)
+TIPOS_OPERACION = (ALTA, CONSENTIMIENTO, ACTUALIZACION, REVOCACION, REVISION_ACCESO, *TIPOS_MASCOTA, *TIPOS_HISTORIAL)
 # No son cambios del cliente pendientes de enviar: no cuentan en ``operaciones_pendientes``.
 TIPOS_DE_MANTENIMIENTO = (REVISION_ACCESO,)
 

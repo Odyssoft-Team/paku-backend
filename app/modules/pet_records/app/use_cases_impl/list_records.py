@@ -31,6 +31,7 @@ class ListRecords:
         recorded_by_role: Optional[RecordRole] = None,
         limit: int = 20,
         offset: int = 0,
+        max_limit: int = 100,
     ) -> List[PetRecord]:
         pet = await self.pets_repo.get_by_id(pet_id, include_deleted=(role == "admin"))
         if not pet:
@@ -46,7 +47,8 @@ class ListRecords:
         else:
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not authorized")
 
-        limit = max(1, min(limit, 100))
+        # max_limit > 100 solo lo usa el historial consolidado para mezclar con HCVet (feature 0031).
+        limit = max(1, min(limit, max_limit))
         offset = max(0, offset)
 
         return await self.records_repo.list_by_pet(

@@ -627,4 +627,39 @@ generado sin conectarse a ninguna base.
 | D-P1 | Aplicar `f6b1d8a3c5e9` en HCVet y desplegar su imagen **antes** que Paku (Paku pide `mascota.actualizar` y usa `Idempotency-Key` en mascotas) |
 | D-P2 | Aplicar `a3c9e7f1b5d2` y `b7d4f2a9c6e1` en Paku (el contenedor corre `alembic upgrade head` al iniciar) |
 | D-P3 | Probar las pantallas en navegador y dispositivo (paku-web, paku-vet-dev, paku-admin, hcvet-dev-frontend) |
-| D-P4 | Confirmar D-108 a D-112 (propuestas por Claude) |
+| ~~D-P4~~ | ~~Confirmar D-108 a D-111~~: **aprobadas por el usuario** (2026-11-28); la confirmación de lo provisional no fusiona mascotas ni concede alcances |
+
+**Bloque D cerrado en implementación (2026-11-28).** Quedan D-P1 a D-P3 (despliegue y pruebas en navegador).
+
+# Bloque E — integración Pet-records
+
+Spec: `paku-backend/specs/features/0031-integracion-historial-hcvet/` y `hcvet-backend/specs/features/0007-…` (más
+0002 y 0003 de HCVet, solo lo necesario). Plan: bloque E en `PAKU-HCVET-IMPLEMENTATION-PLAN.md`. Requerimientos: §9 y §10.
+
+| Orden | ID | Tarea | Repo | Estado |
+|---|---|---|---|---|
+| 1 | PAKU-RECORDS-001 | Specs 0031 (Paku) y 0007 (HCVet), plan y tareas | ambos | Completada |
+| 2 | PAKU-RECORDS-002 | HCVet: anulación y corrección (0003) e idempotencia de pesos y eventos (0002, sin paginación) | hcvet-backend | Completada (migración `a8d3f6c1e7b2` sin aplicar) |
+| 3 | PAKU-RECORDS-003 | HCVet: autor, referencia externa, tipos `nutricion` y `nota`; acceso básico (D-113 a D-115) | hcvet-backend, hcvet-dev-frontend | Completada |
+| 4 | PAKU-RECORDS-004 | Paku: mapeo de tipos y campos sin pérdida | paku-backend | Completada |
+| 5 | PAKU-RECORDS-005 | Paku: envío con la cola, reintentos e idempotencia (`hcvet_registros`) | paku-backend | Completada (migración `c5e8a1d4f7b3` sin aplicar) |
+| 6 | PAKU-RECORDS-006 | Paku: historial consolidado con otros establecimientos | paku-backend | Completada |
+| 7 | PAKU-RECORDS-007 | Paku: anulación y corrección solo de lo propio | paku-backend | Completada |
+| 8 | PAKU-RECORDS-008 | Paku: peso operativo, cotización y cobros independientes de HCVet | paku-backend | Completada |
+| 9 | PAKU-RECORDS-009 | Frontends | paku-web, paku-admin | Completada (sin verificar en navegador) |
+| 10 | PAKU-RECORDS-010 | Pruebas | todos | Completada |
+
+Verificación (2026-11-28): hcvet-backend `uv run pytest` **516 en verde** (18 más, `tests/eventos/test_historial.py`);
+paku-backend `tests/unit` **730 en verde** (30 más, `tests/unit/test_historial_hcvet.py`, HCVet simulado); paku-web
+`test:hcvet` 11/11, `tsc` y ESLint limpios en lo tocado; paku-admin y hcvet-dev-frontend `tsc` y ESLint limpios. SQL de
+subida y bajada de `a8d3f6c1e7b2` y `c5e8a1d4f7b3` generado sin conexión.
+
+### Pendientes previos a producción del bloque E
+
+| # | Pendiente |
+|---|---|
+| E-P1 | Aplicar `a8d3f6c1e7b2` en HCVet y desplegarlo antes que Paku (Paku envía `autor_tipo`, `referencia_externa`, tipos nuevos y pide `evento.corregir`) |
+| E-P2 | Aplicar `c5e8a1d4f7b3` en Paku (se aplica sola al iniciar el contenedor) |
+| E-P3 | Confirmar D-113 a D-115 (propuestas por Claude) |
+| E-P4 | Probar en navegador el historial de peso (paku-web) y el historial clínico (paku-admin) |
+| E-P5 | Pantalla de corrección en los frontends (la API existe) y migración de historiales (bloque G) |

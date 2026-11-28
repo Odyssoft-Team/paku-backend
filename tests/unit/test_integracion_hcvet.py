@@ -320,7 +320,9 @@ def test_solo_el_modulo_hcvet_y_mi_perfil_dependen_de_la_integracion():
                   # Feature 0029: estado de conexión en Paku Admin (solo lectura, solo admin).
                   raiz / "modules" / "general_settings" / "app" / "integraciones.py",
                   # Feature 0030: ganchos de mascotas, que nunca propagan errores.
-                  raiz / "modules" / "pets" / "api" / "router.py"}
+                  raiz / "modules" / "pets" / "api" / "router.py",
+                  # Feature 0031: ganchos de Pet-records (envío y historial consolidado), a prueba de fallas.
+                  raiz / "modules" / "pet_records" / "api" / "router.py"}
     usan = {p for p in raiz.rglob("*.py") if "modules.hcvet" in p.read_text(encoding="utf-8")
             and (raiz / "modules" / "hcvet") not in p.parents}
     assert usan <= permitidos
@@ -328,6 +330,12 @@ def test_solo_el_modulo_hcvet_y_mi_perfil_dependen_de_la_integracion():
     texto = (raiz / "modules" / "pets" / "api" / "router.py").read_text(encoding="utf-8")
     usados = set(re.findall(r"app\.modules\.hcvet\.[\w.]+", texto))
     assert usados <= {"app.modules.hcvet.app", "app.modules.hcvet.domain.mascotas"}
+    texto = (raiz / "modules" / "pet_records" / "api" / "router.py").read_text(encoding="utf-8")
+    assert set(re.findall(r"app\.modules\.hcvet\.[\w.]+", texto)) <= {"app.modules.hcvet.app"}
+    # Los cobros por peso siguen solo en Pet-records: la integración nunca llama a las reglas comerciales (§10).
+    for archivo in (raiz / "modules" / "hcvet").rglob("*.py"):
+        contenido = archivo.read_text(encoding="utf-8")
+        assert "register_measured_weight" not in contenido and "weight_balance" not in contenido
 
 
 # --- Sin verificación de titularidad (HCVet D-105) ---

@@ -528,4 +528,35 @@ Front → GET /users/me/hcvet/mascotas (Paku + HCVet en vivo) → registrar | in
 
 D-108 identidad e id de HCVet; D-109 campos opcionales salvo nombre y especie; D-110 actualización por plataformas con
 `mascota.actualizar` y `datos_al`; D-111 confirmación de lo provisional (dueño, o al otorgar acceso completo); D-112
-idempotencia del alta de mascotas. Paku agrega `mascota.actualizar` a `ALCANCES_PAKU`.
+idempotencia del alta de mascotas. Paku agrega `mascota.actualizar` a `ALCANCES_PAKU`. D-108 a D-111 aprobadas por el
+usuario el 2026-11-28: bloque D cerrado en implementación.
+
+# Bloque E — integración Pet-records
+
+Requerimientos: §9 y §10. Specs: Paku `0031-integracion-historial-hcvet`, HCVet `0007` (más lo necesario de 0002 y
+0003). Tareas: `PAKU-RECORDS-001` a `010`. Fuera de alcance: migración de historiales (bloque G).
+
+## E.1. Diagnóstico (2026-11-28)
+
+| Tema | Estado previo |
+|---|---|
+| HCVet | Eventos y pesos sin anulación, corrección, idempotencia, autor declarado ni referencia de origen; sin tipos para nutrición y notas. |
+| Paku | `pet_records` con 12 tipos y `data` libre; `weight_record` actualiza el peso operativo y puede calcular una diferencia de cobro (`register_measured_weight`); el dueño podía eliminar cualquier registro de su mascota. |
+
+## E.2. Arquitectura
+
+```text
+Pet-records (crear/eliminar/corregir) → reglas y cobros de Paku → ganchos → hcvet_registros + hcvet_operaciones
+Scheduler → ProcesadorHcvet → ProcesadorHistorial → POST …/eventos|pesos (Idempotency-Key, referencia) | anulacion | correccion
+GET /pets/{id}/records → pet_records (Paku) + HCVet en vivo (otros establecimientos, caché 60 s) → mezcla y paginación
+```
+
+- HCVet es la historia clínica compartida; Paku guarda lo suyo y solo el vínculo de lo enviado (no una copia de lo ajeno).
+- El peso operativo y los cobros siguen solo en el registro local de Pet-records; la integración no los toca.
+- Nada se borra: anulación con motivo y corrección con un registro nuevo, solo de lo propio.
+
+## E.3. Decisiones (HCVet D-113 a D-116)
+
+D-113 consentimientos con acceso básico; D-114 autor y referencia externa; D-115 tipos `nutricion` y `nota` (propuestas
+por Claude, pendientes de confirmar); D-116 qué se completó de 0002 y 0003 (sin paginación). Paku agrega
+`evento.corregir` a `ALCANCES_PAKU`.

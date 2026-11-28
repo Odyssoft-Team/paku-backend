@@ -1067,3 +1067,19 @@ dispara no se le notifica.
 - **Qué debe hacer el front:** mostrar el estado de cada mascota sin presentar lo pendiente como registrado; ofrecer
   registrar las que ya tenía, agregar a Paku las de HCVet y vincular duplicados por decisión del cliente. Hecho en
   paku-web («Mi perfil» › Historial clínico) y paku-vet-dev («Historial clínico»).
+
+## C-72 · Pet-records con HCVet: historial consolidado, anulación y corrección (feature 0031, 2026-11-28)
+
+- **`GET /pets/{pet_id}/records`** (mismo contrato, campos nuevos opcionales): para el dueño y el admin incluye
+  registros de otros establecimientos traídos de HCVet, con `source = "hcvet"`, `recorded_by_role = "external"`
+  (valor nuevo), `origin_name`, `author_type` y `professional`; son de solo lectura (no tienen detalle por id ni se
+  anulan). Los de Paku traen `source = "paku"` y `hcvet_status` (estado del envío). Cabecera `X-HCVet-History`: `ok`,
+  `inactiva`, `no_vinculada`, `sin_autorizacion`, `no_disponible` o `no_aplica`.
+- **`DELETE /pets/{pet_id}/records/{record_id}`** (cambio de permiso): el dueño solo anula los registros que hizo él
+  (otro → 403 `RECORD_NOT_OWN`); el admin, cualquiera de Paku. No se borra (como antes, `deleted_at`).
+- **`POST /pets/{pet_id}/records/{record_id}/correction`** (nuevo): mismo cuerpo que el alta y mismo tipo (otro → 422
+  `RECORD_TYPE_CHANGE`); crea un registro nuevo y anula el anterior. El peso no se corrige: 409
+  `RECORD_WEIGHT_NOT_CORRECTABLE`.
+- **Peso y cobros:** sin cambios. `price_check` y el peso de la mascota salen solo del registro en Paku.
+- **Qué debe hacer el front:** aceptar el rol `external` y los campos nuevos; no ofrecer eliminar lo que tenga
+  `source = "hcvet"`. Hecho en paku-web (historial de peso) y paku-admin (historial clínico).

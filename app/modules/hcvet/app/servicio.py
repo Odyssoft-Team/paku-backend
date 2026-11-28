@@ -179,7 +179,7 @@ class ServicioIntegracionHcvet:
         # Revocación de la integración: no se envía nada nuevo en nombre del cliente; lo ya registrado en HCVet se
         # conserva (REQUIREMENTS §6). Si hay vínculo, se revoca la autorización de Paku en HCVet.
         for op in operaciones:
-            if op.tipo in (s.ALTA, s.ACTUALIZACION, s.REVISION_ACCESO, *s.TIPOS_MASCOTA) and op.estado in (
+            if op.tipo in (s.ALTA, s.ACTUALIZACION, s.REVISION_ACCESO, *s.TIPOS_MASCOTA, *s.TIPOS_HISTORIAL) and op.estado in (
                 s.PENDIENTE, s.BLOQUEADO, s.FALLIDO):
                 op.estado, op.motivo, op.reintentable, op.actualizado_en = s.CANCELADO, s.INTEGRACION_REVOCADA, False, ahora
                 await self.repo.guardar_operacion(op)
@@ -277,6 +277,11 @@ class ProcesadorHcvet:
             from app.modules.hcvet.app.mascotas import ProcesadorMascotas
 
             await ProcesadorMascotas(self).procesar(op, vinculo)
+            return
+        if op.entidad == s.ENTIDAD_REGISTRO:  # feature 0031: historial
+            from app.modules.hcvet.app.historial import ProcesadorHistorial
+
+            await ProcesadorHistorial(self).procesar(op, vinculo)
             return
         filas = await self.repo.consentimientos(op.user_id)
         if op.tipo == s.ALTA:

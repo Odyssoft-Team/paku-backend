@@ -38,6 +38,18 @@ class PetRecordOut(BaseModel):
     data: dict
     attachment_ids: list[UUID]
     deleted_at: Optional[datetime] = None
+    # Feature 0031 (historial consolidado con HCVet). Campos nuevos, opcionales:
+    # "paku" (registrado en Paku) | "hcvet" (de otro establecimiento o del dueño, traído de HCVet; solo lectura).
+    source: str = "paku"
+    # Establecimiento o plataforma de origen (solo en los de HCVet).
+    origin_name: Optional[str] = None
+    # Autor declarado: propietario | groomer | veterinario | administrativo | automatizado (solo en los de HCVet).
+    author_type: Optional[str] = None
+    professional: Optional[str] = None
+    # Solo en los de Paku: estado del envío a HCVet (pendiente | sincronizado | fallido | conflicto | anulado |
+    # corregido | cancelado); null si no se comparte con HCVet.
+    hcvet_status: Optional[str] = None
+    hcvet_id: Optional[int] = None
 
 
 class PriceCheckOut(BaseModel):

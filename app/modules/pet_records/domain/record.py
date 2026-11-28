@@ -31,6 +31,9 @@ class RecordRole(str, Enum):
     groomer = "groomer"
     admin = "admin"
     system = "system"
+    # Feature 0031: registro de otro establecimiento (o del dueño) traído de HCVet al historial consolidado. Solo
+    # aparece en las respuestas; nunca se guarda en pet_records.
+    external = "external"
 
 
 # ---------------------------------------------------------------------------

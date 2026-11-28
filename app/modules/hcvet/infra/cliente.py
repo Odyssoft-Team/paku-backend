@@ -200,6 +200,41 @@ class ClienteHcvet:
         mascotas = datos.get("mascotas") if isinstance(datos, dict) else None
         return mascotas if isinstance(mascotas, list) else []
 
+    # --- Historial (feature 0031; HCVet features 0002 y 0003, D-114) ---
+
+    @staticmethod
+    def _ruta(entidad: str) -> str:
+        return "pesos" if entidad == "peso" else "eventos"
+
+    async def registrar_historial(self, entidad: str, mascota_id: int, cuerpo: dict, *, clave_idempotencia: str) -> dict:
+        """POST /mascotas/{id}/eventos | /pesos con Idempotency-Key."""
+        respuesta = await self._pedir("POST", f"/mascotas/{mascota_id}/{self._ruta(entidad)}", json=cuerpo,
+                                      cabeceras={"Idempotency-Key": clave_idempotencia})
+        datos = self._json(respuesta)
+        if not isinstance(datos, dict) or "id" not in datos:
+            raise ErrorHcvet(PERMANENTE, "HCVet devolvió un registro sin identificador.")
+        return datos
+
+    async def anular_historial(self, entidad: str, mascota_id: int, hcvet_id: int, motivo: str, *,
+                               clave_idempotencia: str) -> dict:
+        return self._json(await self._pedir(
+            "POST", f"/mascotas/{mascota_id}/{self._ruta(entidad)}/{hcvet_id}/anulacion", json={"motivo": motivo},
+            cabeceras={"Idempotency-Key": clave_idempotencia}))
+
+    async def corregir_historial(self, entidad: str, mascota_id: int, hcvet_id: int, cuerpo: dict, *,
+                                 clave_idempotencia: str) -> dict:
+        datos = self._json(await self._pedir(
+            "POST", f"/mascotas/{mascota_id}/{self._ruta(entidad)}/{hcvet_id}/correccion", json=cuerpo,
+            cabeceras={"Idempotency-Key": clave_idempotencia}))
+        if not isinstance(datos, dict) or "id" not in datos:
+            raise ErrorHcvet(PERMANENTE, "HCVet devolvió una corrección sin identificador.")
+        return datos
+
+    async def listar_historial(self, entidad: str, mascota_id: int) -> list[dict]:
+        """GET /mascotas/{id}/eventos | /pesos: vigentes, según el acceso de Paku (con acceso básico, solo lo suyo)."""
+        datos = self._json(await self._pedir("GET", f"/mascotas/{mascota_id}/{self._ruta(entidad)}"))
+        return datos if isinstance(datos, list) else []
+
     async def centro_actual(self) -> dict:
         """GET /centros/actual: la plataforma dueña de la API Key (solo lectura; estado de conexión, feature 0029)."""
         datos = self._json(await self._pedir("GET", "/centros/actual"))
