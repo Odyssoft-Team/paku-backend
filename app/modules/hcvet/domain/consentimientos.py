@@ -39,13 +39,15 @@ TEXTOS_APROBADOS = False
 VERSION_TEXTOS = "borrador-2026-11-28"
 
 # Alcances que Paku pide a HCVet en la autorización delegada (catálogo de HCVet, D-088). Se eligen explícitamente:
-# no incluye mascota.actualizar (la ficha la edita el dueño) ni evento.corregir (fase 3 de HCVet).
+# mascota.actualizar desde la feature 0030 (datos generales que el cliente cambia en Paku, HCVet D-110); no incluye
+# evento.corregir (fase 3 de HCVet) ni autorizacion.otorgar (mínimo privilegio, HCVet D-106).
 ALCANCES_PAKU = (
     "propietario.registrar",
     "propietario.consultar",
     "propietario.actualizar",
     "mascota.consultar",
     "mascota.registrar",
+    "mascota.actualizar",
     "historial.consultar",
     "evento.registrar",
 )

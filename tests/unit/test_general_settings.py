@@ -15,7 +15,7 @@ from app.modules.booking.app.use_cases_impl.availability import CreateHold, List
 from app.modules.booking.domain.hold import AvailabilitySlot
 from app.modules.general_settings.app.use_cases import GetSettings, UpdateSettings, booking_min_days_ahead
 from app.modules.general_settings.domain.settings import SettingInvalid, resolve, validate_value
-from app.modules.general_settings.infra.models import GeneralSettingModel
+from app.modules.general_settings.infra.models import GeneralSettingChangeModel, GeneralSettingModel
 from app.modules.general_settings.infra.postgres_settings_repository import PostgresSettingsRepository
 
 ADMIN = uuid4()
@@ -28,7 +28,7 @@ def _run(coro):
 async def _session():
     engine = create_async_engine("sqlite+aiosqlite:///:memory:")
     async with engine.begin() as conn:
-        await conn.run_sync(Base.metadata.create_all, tables=[GeneralSettingModel.__table__])
+        await conn.run_sync(Base.metadata.create_all, tables=[GeneralSettingModel.__table__, GeneralSettingChangeModel.__table__])
     return SimpleNamespace(engine=engine, session=async_sessionmaker(engine, expire_on_commit=False)())
 
 

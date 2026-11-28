@@ -48,12 +48,22 @@ async def _pets_to_out(pets: list[Pet], orders_repo) -> list[PetOut]:
     return [_pet_to_out(p, weight_locked=p.id in locked) for p in pets]
 
 
+async def _hcvet(gancho: str, session: AsyncSession, current: CurrentUser, pet_id: UUID) -> None:
+    """Feature 0030: avisa a la integración con HCVet. No falla nunca (ver ``hcvet.app.ganchos``)."""
+    if current.role != "user":
+        return
+    from app.modules.hcvet.app import ganchos
+
+    await getattr(ganchos, gancho)(session, current.id, pet_id)
+
+
 @router.post("/pets", response_model=PetOut, status_code=status.HTTP_201_CREATED)
 async def create_pet(
     payload: PetCreateIn,
     current: CurrentUser = Depends(get_current_user),
     repo: PetRepository = Depends(get_pet_repo),
     breed_repo: PostgresBreedRepository = Depends(get_breed_repo),
+    session: AsyncSession = Depends(get_async_session),
 ) -> PetOut:
     pet = await CreatePet(repo=repo, breed_repo=breed_repo).execute(
         owner_id=current.id,
@@ -79,6 +89,7 @@ async def create_pet(
         antiparasitic_interval=payload.antiparasitic_interval,
         special_shampoo=payload.special_shampoo,
     )
+    await _hcvet("mascota_creada", session, current, pet.id)
     return _pet_to_out(pet)
 
 
@@ -89,12 +100,17 @@ async def patch_pet_optional(
     current: CurrentUser = Depends(get_current_user),
     repo: PetRepository = Depends(get_pet_repo),
     orders_repo=Depends(get_orders_repo),
+    session: AsyncSession = Depends(get_async_session),
 ) -> PetOut:
+    cambios = {k: v for k, v in payload.dict().items() if v is not None}
     pet = await PatchPetOptional(repo=repo).execute(
         pet_id=id,
         owner_id=current.id,
-        **{k: v for k, v in payload.dict().items() if v is not None},
+        **cambios,
     )
+    # Feature 0030: de estos campos solo la esterilización es un dato general de HCVet; el resto es de grooming.
+    if "sterilized" in cambios:
+        await _hcvet("mascota_actualizada", session, current, pet.id)
     [out] = await _pets_to_out([pet], orders_repo)
     return out
 
@@ -141,7 +157,9 @@ async def update_pet(
     repo: PetRepository = Depends(get_pet_repo),
     breed_repo: PostgresBreedRepository = Depends(get_breed_repo),
     orders_repo=Depends(get_orders_repo),
+    session: AsyncSession = Depends(get_async_session),
 ) -> PetOut:
+    antes = await repo.get_by_id(id)
     pet = await UpdatePet(repo=repo, breed_repo=breed_repo).execute(
         pet_id=id,
         owner_id=current.id,
@@ -152,6 +170,10 @@ async def update_pet(
         notes=payload.notes,
         photo_url=None,  # managed exclusively via POST /media/confirm-profile-photo
     )
+    from app.modules.hcvet.domain.mascotas import cambiaron_datos_generales
+
+    if antes is not None and cambiaron_datos_generales(antes, pet):
+        await _hcvet("mascota_actualizada", session, current, pet.id)
     [out] = await _pets_to_out([pet], orders_repo)
     return out
 
@@ -161,12 +183,19 @@ async def delete_pet(
     id: UUID,
     current: CurrentUser = Depends(get_current_user),
     repo: PetRepository = Depends(get_pet_repo),
+    session: AsyncSession = Depends(get_async_session),
 ) -> None:
+    pet = await repo.get_by_id(id)
     await DeletePet(repo=repo).execute(
         pet_id=id,
         user_id=current.id,
         role=getattr(current, "role", "owner"),
     )
+    # Feature 0030: se desvincula de HCVet; HCVet conserva su identidad e historia (§8.6).
+    if pet is not None:
+        from app.modules.hcvet.app import ganchos
+
+        await ganchos.mascota_eliminada(session, pet.owner_id, id)
 
 
 # ------------------------------------------------------------------

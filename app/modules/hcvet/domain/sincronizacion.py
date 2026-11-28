@@ -50,7 +50,14 @@ ACTUALIZACION = "actualizar_propietario"  # PATCH /propietarios/{dni}
 REVOCACION = "revocar_autorizacion"  # DELETE /propietarios/{dni}/autorizaciones/{id}
 # GET /propietarios/{dni}/autorizaciones: con un vínculo básico, detecta si el dueño amplió el acceso desde HCVet.
 REVISION_ACCESO = "revisar_acceso"
-TIPOS_OPERACION = (ALTA, CONSENTIMIENTO, ACTUALIZACION, REVOCACION, REVISION_ACCESO)
+# Entidad mascota (feature 0030). ``payload`` = {"pet_id": ...}; el registro guarda además la ficha enviada la primera
+# vez ("ficha", sin DNI) para que los reintentos con la misma Idempotency-Key lleven el mismo cuerpo (HCVet D-112).
+ENTIDAD_PROPIETARIO = "propietario"
+ENTIDAD_MASCOTA = "mascota"
+REGISTRO_MASCOTA = "registrar_mascota"  # POST /mascotas con Idempotency-Key
+ACTUALIZACION_MASCOTA = "actualizar_mascota"  # PATCH /mascotas/{id} con datos_al
+TIPOS_MASCOTA = (REGISTRO_MASCOTA, ACTUALIZACION_MASCOTA)
+TIPOS_OPERACION = (ALTA, CONSENTIMIENTO, ACTUALIZACION, REVOCACION, REVISION_ACCESO, *TIPOS_MASCOTA)
 # No son cambios del cliente pendientes de enviar: no cuentan en ``operaciones_pendientes``.
 TIPOS_DE_MANTENIMIENTO = (REVISION_ACCESO,)
 

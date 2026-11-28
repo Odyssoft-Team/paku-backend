@@ -488,6 +488,44 @@ Scheduler (1 min) → ProcesadorHcvet → precondiciones (consentimiento, datos,
 1. ~~Titularidad~~: rectificada (D-105); sin bloqueo.
 2. **Textos legales** de los cinco consentimientos.
 3. ~~`propietario_id` en la respuesta de autorizaciones~~: hecho con D-105.
-4. ~~Mascotas con acceso básico~~: decidido (HCVet D-107); se implementa en el bloque Pet. Ver «Decisiones
-   registradas para el bloque Pet» en `PAKU-HCVET-TASKS.md`.
+4. ~~Mascotas con acceso básico~~: decidido (HCVet D-107); implementado en el bloque D.
 5. ~~Ampliación solo con cuenta del dueño~~: corregido (HCVet D-106); también la comunica otra plataforma autorizada.
+
+# Configuración de la integración desde Paku Admin (feature 0029)
+
+`HCVET_INTEGRACION_ACTIVA` y `DNI_OBLIGATORIO` pasan de variables de entorno a la configuración general (feature 0010):
+parámetros `hcvet_integration_active` y `dni_required`, apagados por defecto, aplicados sin reiniciar (copia en memoria
+que se refresca cada 10 s y al guardar) y auditados en `general_settings_changes`. Paku Admin muestra el estado de
+conexión con HCVet (`GET /centros/actual`) y Datos Perú (`GET /health`) sin credenciales. Las URL y claves siguen en el
+entorno. Migración `a3c9e7f1b5d2`.
+
+# Bloque D — integración Pet
+
+Requerimientos: §8 y §11. Specs: Paku `0030-integracion-mascotas-hcvet`, HCVet `0006`. Tareas: `PAKU-PETS-001` a `010`.
+Fuera de alcance: Pet-records (eventos, pesos, historial), transferencia, fallecimiento, anulación y migración masiva.
+
+## D.1. Diagnóstico (2026-11-28)
+
+| Tema | Estado previo |
+|---|---|
+| HCVet | Mascotas con raza, sexo, nacimiento, color y esterilización obligatorios; solo el dueño editaba la ficha; sin procedencia ni idempotencia en el alta; el acceso básico no servía para nada de mascotas. |
+| Paku | `pets` con id propio usado por reservas, órdenes y frontends; casi todo opcional; sin color ni microchip; muchos datos de grooming. |
+
+## D.2. Arquitectura
+
+```text
+pets (crear/editar/eliminar) → ganchos (a prueba de fallas) → hcvet_mascotas + hcvet_operaciones (entidad mascota)
+Scheduler → ProcesadorHcvet → ProcesadorMascotas → POST /mascotas (Idempotency-Key) | PATCH /mascotas/{id} (datos_al)
+Front → GET /users/me/hcvet/mascotas (Paku + HCVet en vivo) → registrar | incorporar | vincular | desvincular
+```
+
+- El id de HCVet es la identidad clínica; el de Paku se conserva (`hcvet_mascotas` los relaciona).
+- Acceso básico (HCVet D-107): Paku registra mascotas nuevas (asociación provisional) y solo ve y edita las suyas.
+- Duplicados: nunca se fusionan solos; 409 → `POSIBLE_DUPLICADO` y el cliente decide.
+- Los datos de grooming y la proyección de seguridad del servicio quedan en Paku; lo clínico es de Pet-records.
+
+## D.3. Decisiones (HCVet D-108 a D-112, propuestas por Claude)
+
+D-108 identidad e id de HCVet; D-109 campos opcionales salvo nombre y especie; D-110 actualización por plataformas con
+`mascota.actualizar` y `datos_al`; D-111 confirmación de lo provisional (dueño, o al otorgar acceso completo); D-112
+idempotencia del alta de mascotas. Paku agrega `mascota.actualizar` a `ALCANCES_PAKU`.

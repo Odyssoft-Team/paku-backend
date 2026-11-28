@@ -580,3 +580,51 @@ Aprobadas por el usuario el 2026-11-28 (HCVet D-107). Se implementan en el bloqu
    sus relaciones de propiedad confirmadas.
 6. Con acceso completo rigen los alcances y consentimientos correspondientes.
 7. Sin verificaciones presenciales, biométricas ni contraseñas adicionales (D-105, D-106).
+
+**Implementadas en el bloque D (2026-11-28).**
+
+# Configuración de la integración desde Paku Admin (feature 0029)
+
+| ID | Tarea | Repo | Estado |
+|---|---|---|---|
+| PAKU-CONF-001 | `HCVET_INTEGRACION_ACTIVA` y `DNI_OBLIGATORIO` en la configuración general, apagados, sin reiniciar | paku-backend | Completada (migración `a3c9e7f1b5d2` sin aplicar) |
+| PAKU-CONF-002 | Auditoría de cambios (`general_settings_changes`, `GET /admin/settings/changes`) | paku-backend | Completada |
+| PAKU-CONF-003 | Estado de conexión con HCVet y Datos Perú sin credenciales | paku-backend | Completada |
+| PAKU-CONF-004 | Pantalla en paku-admin | paku-admin | Completada (sin verificar en navegador) |
+
+Verificación (2026-11-28): `tests/unit/test_configuracion_integraciones.py` 17 en verde; paku-admin `tsc` y ESLint
+limpios en los archivos tocados. **Al desplegar:** quitar `HCVET_INTEGRACION_ACTIVA` y `DNI_OBLIGATORIO` del `.env` (ya no
+se leen) y encenderlos desde Paku Admin cuando corresponda.
+
+# Bloque D — integración Pet
+
+Spec: `paku-backend/specs/features/0030-integracion-mascotas-hcvet/` y `hcvet-backend/specs/features/0006-…`. Plan:
+bloque D en `PAKU-HCVET-IMPLEMENTATION-PLAN.md`. Requerimientos: §8 y §11.
+
+| Orden | ID | Tarea | Repo | Estado |
+|---|---|---|---|---|
+| 1 | PAKU-PETS-001 | Specs 0030 (Paku) y 0006 (HCVet), plan y tareas | ambos | Completada |
+| 2 | PAKU-PETS-002 | HCVet: reglas de acceso básico y completo (D-107) | hcvet-backend | Completada |
+| 3 | PAKU-PETS-003 | HCVet: procedencia, asociación provisional y su confirmación (D-107, D-111) | hcvet-backend | Completada |
+| 4 | PAKU-PETS-004 | HCVet: campos opcionales, actualización por plataformas, idempotencia del alta (D-109, D-110, D-112) | hcvet-backend, hcvet-dev-frontend | Completada (migración `f6b1d8a3c5e9` sin aplicar) |
+| 5 | PAKU-PETS-005 | Paku: matriz de campos y vínculo `hcvet_mascotas` | paku-backend | Completada (migración `b7d4f2a9c6e1` sin aplicar) |
+| 6 | PAKU-PETS-006 | Paku: registro desde Paku con cola, reintentos e idempotencia | paku-backend | Completada |
+| 7 | PAKU-PETS-007 | Paku: mascotas previas en HCVet (listar, incorporar, resolver duplicados) | paku-backend | Completada |
+| 8 | PAKU-PETS-008 | Paku: actualización con `datos_al`, desvinculación, continuidad comercial | paku-backend | Completada |
+| 9 | PAKU-PETS-009 | Frontends | paku-web, paku-vet-dev | Completada (sin verificar en navegador/dispositivo) |
+| 10 | PAKU-PETS-010 | Pruebas | todos | Completada |
+
+Verificación (2026-11-28): hcvet-backend `uv run pytest` **498 en verde** (29 más: `tests/mascotas/test_plataformas.py`
+y esquemas); paku-backend `tests/unit` **700 en verde** (47 más: 0029 y `tests/unit/test_mascotas_hcvet.py` con HCVet
+simulado); paku-web `pnpm test:hcvet` 11/11 y ESLint limpio; hcvet-dev-frontend `tsc -b` y ESLint limpios; paku-vet-dev
+sin errores de tipos en los archivos tocados. SQL de subida y bajada de `f6b1d8a3c5e9`, `a3c9e7f1b5d2` y `b7d4f2a9c6e1`
+generado sin conectarse a ninguna base.
+
+### Pendientes previos a producción del bloque D
+
+| # | Pendiente |
+|---|---|
+| D-P1 | Aplicar `f6b1d8a3c5e9` en HCVet y desplegar su imagen **antes** que Paku (Paku pide `mascota.actualizar` y usa `Idempotency-Key` en mascotas) |
+| D-P2 | Aplicar `a3c9e7f1b5d2` y `b7d4f2a9c6e1` en Paku (el contenedor corre `alembic upgrade head` al iniciar) |
+| D-P3 | Probar las pantallas en navegador y dispositivo (paku-web, paku-vet-dev, paku-admin, hcvet-dev-frontend) |
+| D-P4 | Confirmar D-108 a D-112 (propuestas por Claude) |

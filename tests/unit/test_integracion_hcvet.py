@@ -316,10 +316,18 @@ def test_rechazar_la_integracion_no_encola_nada():
 def test_solo_el_modulo_hcvet_y_mi_perfil_dependen_de_la_integracion():
     """Paku funciona comercialmente sin HCVet: reservas, órdenes y tienda no importan este módulo."""
     raiz = Path(__file__).resolve().parents[2] / "app"
-    permitidos = {raiz / "main.py", raiz / "core" / "scheduler.py", raiz / "modules" / "iam" / "api" / "router.py"}
+    permitidos = {raiz / "main.py", raiz / "core" / "scheduler.py", raiz / "modules" / "iam" / "api" / "router.py",
+                  # Feature 0029: estado de conexión en Paku Admin (solo lectura, solo admin).
+                  raiz / "modules" / "general_settings" / "app" / "integraciones.py",
+                  # Feature 0030: ganchos de mascotas, que nunca propagan errores.
+                  raiz / "modules" / "pets" / "api" / "router.py"}
     usan = {p for p in raiz.rglob("*.py") if "modules.hcvet" in p.read_text(encoding="utf-8")
             and (raiz / "modules" / "hcvet") not in p.parents}
     assert usan <= permitidos
+    # pets solo usa los ganchos (a prueba de fallas) y el dominio puro, nunca el cliente ni el servicio.
+    texto = (raiz / "modules" / "pets" / "api" / "router.py").read_text(encoding="utf-8")
+    usados = set(re.findall(r"app\.modules\.hcvet\.[\w.]+", texto))
+    assert usados <= {"app.modules.hcvet.app", "app.modules.hcvet.domain.mascotas"}
 
 
 # --- Sin verificación de titularidad (HCVet D-105) ---

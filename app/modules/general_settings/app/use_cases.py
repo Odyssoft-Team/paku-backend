@@ -44,7 +44,12 @@ class UpdateSettings:
         except SettingInvalid as exc:
             raise _invalid(exc) from exc
         await self.repo.save(clean, updated_by=actor_id)
-        return resolve({**stored, **clean})
+        values = resolve({**stored, **clean})
+        # Feature 0029: los interruptores se aplican de inmediato en este proceso (en otros, al vencer su copia).
+        from app.modules.general_settings.app.flags import aplicar
+
+        aplicar(values)
+        return values
 
 
 async def get_setting(repo: Any, key: str) -> Any:

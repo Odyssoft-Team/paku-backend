@@ -38,5 +38,21 @@ class GeneralSettingsOut(BaseModel):
     updated_by: Optional[UUID] = None
 
 
+class SettingChangeOut(BaseModel):
+    """Un cambio auditado (feature 0029). Valores nulos = valor por defecto."""
+    id: int
+    key: str
+    old_value: Any = None
+    new_value: Any = None
+    changed_by: Optional[UUID] = None
+    changed_at: datetime
+
+
+class IntegrationsStatusOut(BaseModel):
+    """Estado de conexión (feature 0029): host, si hay clave y el resultado de la prueba; nunca credenciales."""
+    hcvet: dict[str, Any]
+    datosperu: dict[str, Any]
+
+
 class GeneralSettingsUpdateIn(BaseModel):
     values: dict[str, Any] = Field(description="Solo las claves a cambiar; null vuelve al valor por defecto")

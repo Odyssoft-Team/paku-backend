@@ -179,7 +179,7 @@ class ServicioIntegracionHcvet:
         # Revocación de la integración: no se envía nada nuevo en nombre del cliente; lo ya registrado en HCVet se
         # conserva (REQUIREMENTS §6). Si hay vínculo, se revoca la autorización de Paku en HCVet.
         for op in operaciones:
-            if op.tipo in (s.ALTA, s.ACTUALIZACION, s.REVISION_ACCESO) and op.estado in (
+            if op.tipo in (s.ALTA, s.ACTUALIZACION, s.REVISION_ACCESO, *s.TIPOS_MASCOTA) and op.estado in (
                 s.PENDIENTE, s.BLOQUEADO, s.FALLIDO):
                 op.estado, op.motivo, op.reintentable, op.actualizado_en = s.CANCELADO, s.INTEGRACION_REVOCADA, False, ahora
                 await self.repo.guardar_operacion(op)
@@ -273,6 +273,11 @@ class ProcesadorHcvet:
             self._cerrar(op, s.CANCELADO, "USUARIO_ELIMINADO")
             return
         vinculo = await self.repo.vinculo(op.user_id)
+        if op.entidad == s.ENTIDAD_MASCOTA:  # feature 0030: mismas reglas de cola y reintentos
+            from app.modules.hcvet.app.mascotas import ProcesadorMascotas
+
+            await ProcesadorMascotas(self).procesar(op, vinculo)
+            return
         filas = await self.repo.consentimientos(op.user_id)
         if op.tipo == s.ALTA:
             await self._alta(op, usuario, filas, vinculo)
@@ -549,8 +554,10 @@ async def procesar_operaciones_hcvet_job() -> None:
     from app.core.db import AsyncSessionLocal
     from app.core.settings import settings
     from app.modules.hcvet.infra.cliente import cliente_desde_settings
+    from app.modules.general_settings.app.flags import refrescar
     from app.modules.hcvet.infra.repositorio import PostgresRepositorioHcvet
 
+    await refrescar()  # feature 0029: el interruptor se cambia en Paku Admin, sin reiniciar
     if not settings.HCVET_INTEGRACION_ACTIVA:
         return
     try:

@@ -129,6 +129,15 @@ class RequestIDMiddleware(BaseHTTPMiddleware):
 
 app.add_middleware(RequestIDMiddleware)
 
+
+@app.middleware("http")
+async def refrescar_interruptores(request: Request, call_next):
+    """Feature 0029: interruptores de Paku Admin al día (lee la base como máximo cada 10 s)."""
+    from app.modules.general_settings.app.flags import refrescar
+
+    await refrescar()
+    return await call_next(request)
+
 app.include_router(geo_router, prefix="/geo")
 app.include_router(geo_places_router, prefix="/geo")
 app.include_router(catalog_router)

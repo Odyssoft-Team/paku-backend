@@ -3,6 +3,8 @@ from typing import Optional
 
 from dotenv import load_dotenv
 
+from app.core import flags
+
 load_dotenv(".env.local", override=True)  # local overrides — ignored if file absent
 load_dotenv()  # fallback: .env (Docker lo inyecta directamente, no necesita este archivo)
 
@@ -13,9 +15,8 @@ class Settings:
     DEBUG: bool = os.getenv("DEBUG", "true").lower() == "true"
     ROOT_PATH: str = os.getenv("ROOT_PATH", "")
 
-    # Feature 0027 (registro con DNI). Apagada por defecto: las apps actuales envían el DNI como opcional.
-    # Activarla cuando paku-web y la app lo pidan como obligatorio.
-    DNI_OBLIGATORIO: bool = os.getenv("DNI_OBLIGATORIO", "false").lower() == "true"
+    # Feature 0027 (registro con DNI) y feature 0029: DNI_OBLIGATORIO ya no se lee del entorno. Es el interruptor
+    # «dni_required» de la configuración general (Paku Admin), apagado por defecto. Ver la propiedad al final de la clase.
     # Consulta de DNI (autocompletar nombres): límites por usuario y caché en memoria.
     DNI_CONSULTAS_POR_HORA: int = int(os.getenv("DNI_CONSULTAS_POR_HORA", "5"))
     DNI_DISTINTOS_POR_DIA: int = int(os.getenv("DNI_DISTINTOS_POR_DIA", "3"))
@@ -31,7 +32,26 @@ class Settings:
     HCVET_URL: str = os.getenv("HCVET_URL", "").rstrip("/")
     HCVET_API_KEY: str = os.getenv("HCVET_API_KEY", "")
     HCVET_TIMEOUT_SEGUNDOS: float = float(os.getenv("HCVET_TIMEOUT_SEGUNDOS", "10"))
-    HCVET_INTEGRACION_ACTIVA: bool = os.getenv("HCVET_INTEGRACION_ACTIVA", "false").lower() == "true"
+    # HCVET_INTEGRACION_ACTIVA (feature 0029): interruptor «hcvet_integration_active» de la configuración general,
+    # apagado por defecto. Ver la propiedad al final de la clase.
+
+    # Interruptores administrables desde Paku Admin (feature 0029): se leen de la configuración persistente, sin
+    # reiniciar. El setter solo cambia la copia en memoria (pruebas); el admin los cambia con PATCH /admin/settings.
+    @property
+    def DNI_OBLIGATORIO(self) -> bool:  # noqa: N802
+        return flags.valor("dni_required")
+
+    @DNI_OBLIGATORIO.setter
+    def DNI_OBLIGATORIO(self, activo: bool) -> None:  # noqa: N802
+        flags.fijar("dni_required", activo)
+
+    @property
+    def HCVET_INTEGRACION_ACTIVA(self) -> bool:  # noqa: N802
+        return flags.valor("hcvet_integration_active")
+
+    @HCVET_INTEGRACION_ACTIVA.setter
+    def HCVET_INTEGRACION_ACTIVA(self, activo: bool) -> None:  # noqa: N802
+        flags.fijar("hcvet_integration_active", activo)
 
     # Database
     DATABASE_URL: Optional[str] = os.getenv("DATABASE_URL")

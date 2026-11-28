@@ -47,6 +47,8 @@ El slug es corto y en kebab-case: `0007-culqi-checkout`.
 | 0026 | `gastos-operativos` | paku-backend, paku-admin | in-progress |
 | 0027 | `registro-con-dni` | paku-backend, paku-web, paku-vet-dev, datosperu-backend | in-progress (implementación completa; pendientes previos a producción B-P1–B-P5) |
 | 0028 | `integracion-propietarios-hcvet` | paku-backend, paku-web, paku-vet-dev | in-progress |
+| 0029 | `configuracion-integraciones` | paku-backend, paku-admin | in-progress (implementada; migración `a3c9e7f1b5d2` sin aplicar) |
+| 0030 | `integracion-mascotas-hcvet` | paku-backend, paku-web, paku-vet-dev, hcvet-backend | in-progress (implementada; migraciones sin aplicar) |
 
 ## Cross-repo
 

@@ -51,6 +51,63 @@ class EstadoHcvetOut(BaseModel):
     consentimientos: list[ConsentimientoOut]
 
 
+# --- Mascotas (feature 0030) ---
+
+
+class VinculoMascotaOut(BaseModel):
+    # pendiente | sincronizado | fallido | conflicto | desvinculada
+    estado: str
+    # p. ej. HCVET_NO_DISPONIBLE, POSIBLE_DUPLICADO, CAMBIOS_EN_HCVET, MASCOTA_DESVINCULADA
+    motivo: Optional[str]
+    # Identificador único de la mascota en HCVet (REQUIREMENTS §8.1). El id de Paku no cambia.
+    hcvet_mascota_id: Optional[int]
+    origen: str  # paku (Paku la registró) | hcvet (ya existía y se incorporó o vinculó)
+    # HCVet la asoció de forma provisional (acceso básico, HCVet D-107).
+    provisional: Optional[bool]
+    sincronizado_en: Optional[datetime]
+    operaciones_pendientes: int
+    # Campos generales que difieren en HCVet (cambios de otras plataformas o del dueño): se muestran, no se pisan.
+    diferencias: list[str]
+
+
+class MascotaHcvetOut(BaseModel):
+    pet_id: UUID
+    nombre: str
+    especie: str
+    hcvet: Optional[VinculoMascotaOut]
+    puede_registrar: bool
+
+
+class MascotaEnHcvetOut(BaseModel):
+    hcvet_mascota_id: int
+    nombre: str
+    especie: str
+    raza: Optional[str]
+    sexo: Optional[str]
+    fecha_nacimiento: Optional[str]
+    procedencia: Optional[str]
+    asociacion_provisional: bool
+    pet_id: Optional[UUID]  # mascota de Paku vinculada, si la hay
+    incorporable: bool
+
+
+class MascotasEnHcvetOut(BaseModel):
+    consultado: bool
+    # Por qué no se consultó: INTEGRACION_INACTIVA, HCVET_NOT_LINKED, ACCESO_BASICO, HCVET_NO_DISPONIBLE
+    motivo: Optional[str]
+    mascotas: list[MascotaEnHcvetOut]
+
+
+class MascotasHcvetOut(BaseModel):
+    integracion_autorizada: bool
+    mascotas: list[MascotaHcvetOut]
+    hcvet: MascotasEnHcvetOut
+
+
+class IncorporarMascotaIn(BaseModel):
+    hcvet_mascota_id: int = Field(gt=0)
+
+
 class OperacionOut(BaseModel):
     id: UUID
     user_id: UUID

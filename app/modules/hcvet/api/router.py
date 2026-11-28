@@ -14,7 +14,15 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.auth import CurrentUser, get_current_user, require_roles
 from app.core.db import get_async_session
 from app.core.settings import settings
-from app.modules.hcvet.api.schemas import DecisionesIn, EstadoHcvetOut, OperacionOut
+from app.modules.hcvet.api.schemas import (
+    DecisionesIn,
+    EstadoHcvetOut,
+    IncorporarMascotaIn,
+    MascotaHcvetOut,
+    MascotasHcvetOut,
+    OperacionOut,
+)
+from app.modules.hcvet.app.mascotas import ErrorMascotas, ServicioMascotasHcvet
 from app.modules.hcvet.app.servicio import ProcesadorHcvet, ServicioIntegracionHcvet, UsuarioNoEncontrado
 from app.modules.hcvet.domain import sincronizacion as s
 from app.modules.hcvet.domain.consentimientos import Decision, DecisionInvalida, VersionDeTextoDesactualizada
@@ -89,6 +97,75 @@ async def decidir_consentimientos(
                             detail={"code": "CONSENT_INVALID", "message": str(error)}) from error
     except UsuarioNoEncontrado as error:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found") from error
+
+
+# --- Mascotas (feature 0030, REQUIREMENTS §8) ---
+
+
+def _mascotas(repo: RepositorioHcvet) -> ServicioMascotasHcvet:
+    return ServicioMascotasHcvet(repo, activa=settings.HCVET_INTEGRACION_ACTIVA, cliente=cliente_desde_settings())
+
+
+async def _accion_mascotas(current: CurrentUser, accion) -> dict:
+    _solo_clientes(current)
+    try:
+        return await accion
+    except ErrorMascotas as error:
+        raise HTTPException(status_code=error.status, detail={"code": error.code, "message": error.message}) from error
+
+
+@router.get("/users/me/hcvet/mascotas", response_model=MascotasHcvetOut)
+async def mascotas_hcvet(
+    current: CurrentUser = Depends(get_current_user),
+    repo: RepositorioHcvet = Depends(obtener_repositorio_hcvet),
+) -> dict:
+    """Mascotas de Paku con su estado en HCVet y, con acceso completo, las que el cliente tiene en HCVet (cuáles ya
+    están en Paku y cuáles puede incorporar). Si HCVet no responde, se muestra lo de Paku igual."""
+    return await _accion_mascotas(current, _mascotas(repo).listar(current.id))
+
+
+@router.post("/users/me/hcvet/mascotas/{pet_id}/registro", response_model=MascotaHcvetOut)
+async def registrar_mascota_hcvet(
+    pet_id: UUID,
+    current: CurrentUser = Depends(get_current_user),
+    repo: RepositorioHcvet = Depends(obtener_repositorio_hcvet),
+) -> dict:
+    """Registra en HCVet una mascota que ya estaba en Paku, o reintenta un registro fallido con la misma clave."""
+    return await _accion_mascotas(current, _mascotas(repo).registrar(current.id, pet_id))
+
+
+@router.delete("/users/me/hcvet/mascotas/{pet_id}/vinculo", response_model=MascotaHcvetOut)
+async def desvincular_mascota_hcvet(
+    pet_id: UUID,
+    current: CurrentUser = Depends(get_current_user),
+    repo: RepositorioHcvet = Depends(obtener_repositorio_hcvet),
+) -> dict:
+    """Desvincula la mascota de HCVet en Paku. En HCVet no se borra nada: su identidad e historia se conservan."""
+    return await _accion_mascotas(current, _mascotas(repo).desvincular(current.id, pet_id))
+
+
+@router.post("/users/me/hcvet/mascotas/incorporar", response_model=MascotaHcvetOut,
+             status_code=status.HTTP_201_CREATED)
+async def incorporar_mascota_hcvet(
+    payload: IncorporarMascotaIn,
+    current: CurrentUser = Depends(get_current_user),
+    repo: RepositorioHcvet = Depends(obtener_repositorio_hcvet),
+) -> dict:
+    """Crea en Paku una mascota que ya existía en HCVet, con su mismo identificador (no la crea otra vez en HCVet).
+    Después el cliente completa los datos de grooming en la ficha de Paku."""
+    return await _accion_mascotas(current, _mascotas(repo).incorporar(current.id, payload.hcvet_mascota_id))
+
+
+@router.post("/users/me/hcvet/mascotas/{pet_id}/vinculo", response_model=MascotaHcvetOut)
+async def vincular_mascota_hcvet(
+    pet_id: UUID,
+    payload: IncorporarMascotaIn,
+    current: CurrentUser = Depends(get_current_user),
+    repo: RepositorioHcvet = Depends(obtener_repositorio_hcvet),
+) -> dict:
+    """Resolución de un posible duplicado: el cliente indica que su mascota de Paku es esa ficha de HCVet."""
+    return await _accion_mascotas(current, _mascotas(repo).vincular_existente(current.id, pet_id,
+                                                                              payload.hcvet_mascota_id))
 
 
 @admin_router.get("/hcvet/operaciones", response_model=list[OperacionOut])

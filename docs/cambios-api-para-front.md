@@ -1043,3 +1043,27 @@ dispara no se le notifica.
 - **Qué debe hacer el front:** mostrar los textos con «Acepto / No acepto» sin preselección; mostrar el estado sin
   presentar lo pendiente como conectado («vinculado» solo con `estado = vinculado`). Hecho en paku-web («Mi perfil») y
   paku-vet-dev («Historial clínico» en el menú del perfil).
+
+## C-70 · Interruptores de integración en la configuración general (feature 0029, 2026-11-28)
+
+- **Qué cambia:** `HCVET_INTEGRACION_ACTIVA` y `DNI_OBLIGATORIO` ya no son variables de entorno. Son los parámetros
+  `hcvet_integration_active` y `dni_required` (tipo nuevo `boolean`, sección `integrations`) de `GET/PATCH
+  /admin/settings`. Apagados por defecto; se aplican sin reiniciar (a más tardar en 10 s en otros procesos).
+- **Endpoints (nuevos, solo admin):** `GET /admin/settings/changes?key=&limit=` (auditoría: clave, valor anterior y
+  nuevo, quién y cuándo) y `GET /admin/settings/integrations` (estado de conexión con HCVet y Datos Perú: host, si hay
+  clave, resultado de la prueba; **nunca** la clave).
+- **Compatible** para web y app. Hecho en paku-admin (Configuración › Parámetros › Integraciones).
+
+## C-71 · Mascotas en HCVet (feature 0030, 2026-11-28)
+
+- **Endpoints (nuevos, solo clientes):** `GET /users/me/hcvet/mascotas`; `POST /users/me/hcvet/mascotas/{pet_id}/registro`;
+  `DELETE /users/me/hcvet/mascotas/{pet_id}/vinculo`; `POST /users/me/hcvet/mascotas/incorporar`
+  (`{"hcvet_mascota_id"}`); `POST /users/me/hcvet/mascotas/{pet_id}/vinculo` (`{"hcvet_mascota_id"}`, resolver un
+  posible duplicado). Errores con `detail.code` y `detail.message` (p. ej. `PET_ALREADY_LINKED`,
+  `HCVET_PET_ALREADY_IN_PAKU`, `SPECIES_NOT_SUPPORTED`, `SPECIES_MISMATCH`, `ACCESO_BASICO`, `INTEGRACION_INACTIVA`).
+- **Qué cambia en `/pets`:** nada en el contrato. Si el cliente autorizó la integración, crear una mascota encola su
+  registro en HCVet; editar nombre, raza, sexo, nacimiento o esterilización encola la actualización; eliminarla la
+  desvincula (en HCVet no se borra). Nunca falla por HCVet. Los ids de Paku no cambian.
+- **Qué debe hacer el front:** mostrar el estado de cada mascota sin presentar lo pendiente como registrado; ofrecer
+  registrar las que ya tenía, agregar a Paku las de HCVet y vincular duplicados por decisión del cliente. Hecho en
+  paku-web («Mi perfil» › Historial clínico) y paku-vet-dev («Historial clínico»).

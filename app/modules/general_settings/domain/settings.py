@@ -26,7 +26,7 @@ class SettingField:
     key: str
     section: str
     label: str
-    type: str                    # text | ruc | email | phone | time | percent | int | amount | choice | readonly
+    type: str                    # text | ruc | email | phone | time | percent | int | amount | choice | boolean | readonly
     default: Any = None
     editable: bool = True
     help: Optional[str] = None
@@ -42,6 +42,7 @@ SECTIONS: dict[str, str] = {
     "inventory": "Inventario",
     "finance": "Finanzas",
     "taxes": "Impuestos",
+    "integrations": "Integraciones",
 }
 
 FIELDS: tuple[SettingField, ...] = (
@@ -87,6 +88,14 @@ FIELDS: tuple[SettingField, ...] = (
                       "Régimen MYPE: 10 % (confirmar el tramo con el contador). Con pérdida, 0."),
     SettingField("pos_fee_yape_fixed", "finance", "Comisión fija de Culqi con Yape (S/ por cobro)", "amount",
                  min=0, max=50, help="Monto fijo por transacción en soles, si Culqi lo cobra. Vacío = 0."),
+    # Interruptores (feature 0029). Antes variables de entorno; se aplican sin reiniciar (app.core.flags) y cada cambio
+    # queda auditado en general_settings_changes. Apagados por defecto.
+    SettingField("hcvet_integration_active", "integrations", "Integración con HCVet activa", "boolean", default=False,
+                 help="Encendida, Paku envía a HCVet los propietarios y mascotas de quienes lo autorizaron. "
+                      "Apagada, se guardan las decisiones y las operaciones pendientes y no se envía nada."),
+    SettingField("dni_required", "integrations", "DNI obligatorio para clientes", "boolean", default=False,
+                 help="Encendido, un cliente sin DNI debe registrarlo en «Mi perfil» antes de reservar. "
+                      "Activarlo cuando la web y la app lo pidan como obligatorio."),
 )
 FIELDS_BY_KEY: dict[str, SettingField] = {f.key: f for f in FIELDS}
 
@@ -120,6 +129,10 @@ def validate_value(key: str, value: Any) -> Any:
         raise SettingInvalid(key, f"«{field.label}»: usa una de " + ", ".join(field.options or {}) + ".")
     if field.type == "time" and not _TIME.match(value):
         raise SettingInvalid(key, f"«{field.label}» va en formato HH:MM (24 h).")
+    if field.type == "boolean":
+        if not isinstance(value, bool):
+            raise SettingInvalid(key, f"«{field.label}» debe ser verdadero o falso.")
+        return value
     if field.type in ("percent", "int", "amount"):
         if isinstance(value, bool) or not isinstance(value, (int, float)):
             raise SettingInvalid(key, f"«{field.label}» debe ser un número.")

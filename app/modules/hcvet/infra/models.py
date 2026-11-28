@@ -6,7 +6,7 @@ from datetime import datetime, timezone
 from typing import Optional
 from uuid import UUID, uuid4
 
-from sqlalchemy import JSON, Boolean, DateTime, ForeignKey, Index, Integer, String, Text
+from sqlalchemy import JSON, Boolean, DateTime, ForeignKey, Index, Integer, String, Text, text
 from sqlalchemy.orm import Mapped, mapped_column
 from sqlalchemy.types import Uuid
 
@@ -61,6 +61,36 @@ class HcvetVinculoModel(Base):
     creado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
     actualizado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
     vinculado_en: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class HcvetMascotaModel(Base):
+    """Vínculo de una mascota de Paku con su ficha en HCVet (feature 0030, migración ``b7d4f2a9c6e1``).
+
+    Una fila por mascota de Paku. ``hcvet_mascota_id`` es el identificador único que genera HCVet (§8.1); ``pets.id``
+    sigue siendo el de Paku. ``provisional``: HCVet la asoció al propietario con acceso básico (HCVet D-107).
+    Desvincular no borra nada en HCVet (§8.6).
+    """
+
+    __tablename__ = "hcvet_mascotas"
+    __table_args__ = (
+        # Una ficha de HCVet se vincula a una sola mascota activa de cada cliente (evita duplicados en Paku).
+        Index("uq_hcvet_mascotas_usuario_ficha", "user_id", "hcvet_mascota_id", unique=True,
+              postgresql_where=text("hcvet_mascota_id IS NOT NULL AND estado <> 'desvinculada'")),
+    )
+
+    pet_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), ForeignKey("pets.id", ondelete="CASCADE"),
+                                         primary_key=True)
+    user_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"),
+                                          nullable=False, index=True)
+    hcvet_mascota_id: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    origen: Mapped[str] = mapped_column(String(10), nullable=False)  # paku | hcvet
+    estado: Mapped[str] = mapped_column(String(20), nullable=False)
+    motivo: Mapped[Optional[str]] = mapped_column(String(40), nullable=True)
+    provisional: Mapped[Optional[bool]] = mapped_column(Boolean, nullable=True)
+    creado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
+    actualizado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
+    sincronizado_en: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    desvinculado_en: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
 
 
 class HcvetOperacionModel(Base):

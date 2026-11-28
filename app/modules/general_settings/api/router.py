@@ -1,9 +1,9 @@
 """Parámetros generales de la empresa (feature 0010). Solo admin."""
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Optional
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.auth import CurrentUser, require_roles
@@ -11,6 +11,8 @@ from app.core.db import get_async_session
 from app.modules.general_settings.api.schemas import (
     GeneralSettingsOut,
     GeneralSettingsUpdateIn,
+    IntegrationsStatusOut,
+    SettingChangeOut,
     SettingFieldOut,
     SettingOptionOut,
     SettingSectionOut,
@@ -62,3 +64,22 @@ async def update_settings(
     """
     values = await UpdateSettings(repo=repo).execute(payload.values, actor_id=current.id)
     return await _settings_out(values, repo)
+
+
+@admin_router.get("/settings/changes", response_model=list[SettingChangeOut])
+async def list_setting_changes(
+    key: Optional[list[str]] = Query(default=None, description="Filtra por clave (se puede repetir)"),
+    limit: int = Query(default=50, ge=1, le=200),
+    _: CurrentUser = Depends(require_roles("admin")),
+    repo: PostgresSettingsRepository = Depends(get_repo),
+) -> list[SettingChangeOut]:
+    """Auditoría de la configuración (feature 0029): quién cambió qué y cuándo, del más reciente al más antiguo."""
+    return [SettingChangeOut.model_validate(c, from_attributes=True) for c in await repo.changes(keys=key, limit=limit)]
+
+
+@admin_router.get("/settings/integrations", response_model=IntegrationsStatusOut)
+async def integrations_status(_: CurrentUser = Depends(require_roles("admin"))) -> IntegrationsStatusOut:
+    """Estado de conexión con HCVet y Datos Perú (feature 0029). Solo host y si hay clave: nunca la clave."""
+    from app.modules.general_settings.app.integraciones import estado_datosperu, estado_hcvet
+
+    return IntegrationsStatusOut(hcvet=await estado_hcvet(), datosperu=await estado_datosperu())

@@ -175,6 +175,36 @@ class ClienteHcvet:
     async def actualizar_propietario(self, dni: str, cuerpo: dict) -> dict:
         return self._json(await self._pedir("PATCH", f"/propietarios/{dni}", json=cuerpo))
 
+    # --- Mascotas (feature 0030; HCVet D-107 a D-112) ---
+
+    async def registrar_mascota(self, cuerpo: dict, *, clave_idempotencia: str) -> dict:
+        """POST /mascotas. HCVet genera el identificador único. Con la misma clave y el mismo cuerpo devuelve la respuesta
+        original sin crear otra ficha; con acceso básico la asociación queda provisional."""
+        respuesta = await self._pedir("POST", "/mascotas", json=cuerpo, cabeceras={"Idempotency-Key": clave_idempotencia})
+        datos = self._json(respuesta)
+        if not isinstance(datos, dict) or "id" not in datos:
+            raise ErrorHcvet(PERMANENTE, "HCVet devolvió una mascota sin identificador.")
+        return datos
+
+    async def actualizar_mascota(self, mascota_id: int, cuerpo: dict) -> dict:
+        """PATCH /mascotas/{id} con ``datos_al``: 409 si HCVet tiene un cambio más reciente."""
+        return self._json(await self._pedir("PATCH", f"/mascotas/{mascota_id}", json=cuerpo))
+
+    async def obtener_mascota(self, mascota_id: int) -> dict:
+        datos = self._json(await self._pedir("GET", f"/mascotas/{mascota_id}"))
+        return datos if isinstance(datos, dict) else {}
+
+    async def mascotas_de_propietario(self, dni: str) -> list[dict]:
+        """GET /propietarios/{dni}/mascotas (requiere acceso completo). Solo la lista de mascotas."""
+        datos = self._json(await self._pedir("GET", f"/propietarios/{dni}/mascotas"))
+        mascotas = datos.get("mascotas") if isinstance(datos, dict) else None
+        return mascotas if isinstance(mascotas, list) else []
+
+    async def centro_actual(self) -> dict:
+        """GET /centros/actual: la plataforma dueña de la API Key (solo lectura; estado de conexión, feature 0029)."""
+        datos = self._json(await self._pedir("GET", "/centros/actual"))
+        return datos if isinstance(datos, dict) else {}
+
 
 def cliente_desde_settings() -> ClienteHcvet:
     return ClienteHcvet(ConfiguracionHcvet.desde_settings())

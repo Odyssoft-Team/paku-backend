@@ -7,7 +7,7 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.modules.general_settings.infra.models import GeneralSettingModel, utcnow
+from app.modules.general_settings.infra.models import GeneralSettingChangeModel, GeneralSettingModel, utcnow
 
 
 class PostgresSettingsRepository:
@@ -29,11 +29,26 @@ class PostgresSettingsRepository:
         stmt = select(GeneralSettingModel.value).where(GeneralSettingModel.key == key)
         return (await self._session.execute(stmt)).scalar_one_or_none()
 
+    async def changes(self, *, keys: Optional[list[str]] = None, limit: int = 50) -> list[GeneralSettingChangeModel]:
+        """Últimos cambios auditados (feature 0029), del más reciente al más antiguo."""
+        stmt = select(GeneralSettingChangeModel).order_by(GeneralSettingChangeModel.id.desc()).limit(limit)
+        if keys:
+            stmt = stmt.where(GeneralSettingChangeModel.key.in_(keys))
+        return list((await self._session.execute(stmt)).scalars().all())
+
     async def save(self, values: dict[str, Any], *, updated_by: UUID) -> None:
-        """Guarda o reemplaza cada clave; `None` borra la fila (vuelve al valor por defecto)."""
+        """Guarda o reemplaza cada clave; `None` borra la fila (vuelve al valor por defecto).
+
+        Cada clave cuyo valor guardado cambia deja un registro en `general_settings_changes`, en la misma transacción.
+        """
         now = utcnow()
         for key, value in values.items():
             model = await self._session.get(GeneralSettingModel, key)
+            old = model.value if model is not None else None
+            if old != value:
+                self._session.add(GeneralSettingChangeModel(
+                    key=key, old_value=old, new_value=value, changed_by=updated_by, changed_at=now,
+                ))
             if value is None:
                 if model is not None:
                     await self._session.delete(model)
