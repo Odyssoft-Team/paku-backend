@@ -537,7 +537,24 @@ def test_reintentos_agotados_dejan_la_operacion_fallida():
     assert repo.vinculos[u.id].estado == s.VINCULO_FALLIDO
 
 
-@pytest.mark.parametrize("status", [401, 403, 422])
+def test_clave_rechazada_espera_sin_gastar_intentos_y_se_envia_al_corregirla():
+    """401: configuración de Paku. No falla la operación ni el vínculo; al corregir la clave se envía sola, sin que el
+    cliente vuelva a aceptar los consentimientos."""
+    repo, u = preparar()
+    hcvet = HcvetSimulado({("POST", "/propietarios"): [httpx.Response(401, json={"detail": "x"}), ALTA_OK]})
+    reloj = Reloj()
+    correr(procesador(repo, hcvet, reloj).procesar())
+    alta = repo.de(u.id, s.ALTA)[0]
+    assert (alta.estado, alta.motivo, alta.intentos) == (s.PENDIENTE, s.CREDENCIAL_HCVET, 0)
+    assert repo.vinculos[u.id].estado == s.VINCULO_PENDIENTE
+    correr(procesador(repo, hcvet, reloj).procesar())
+    assert len(hcvet.solicitudes) == 1  # espera a su próximo intento
+    reloj.avanzar(minutes=s.ESPERA_CREDENCIAL_MINUTOS)
+    correr(procesador(repo, hcvet, reloj).procesar())
+    assert alta.estado == s.SINCRONIZADO and repo.vinculos[u.id].estado == s.VINCULADO
+
+
+@pytest.mark.parametrize("status", [403, 422])
 def test_rechazos_de_permisos_o_datos_no_se_reintentan(status):
     repo, u = preparar()
     hcvet = HcvetSimulado({("POST", "/propietarios"): httpx.Response(status, json={"detail": "no"})})
@@ -574,7 +591,7 @@ def test_operaciones_dependientes_esperan_al_vinculo_sin_gastar_intentos():
 
 def test_admin_puede_reencolar_una_operacion_fallida():
     repo, u = preparar()
-    hcvet = HcvetSimulado({("POST", "/propietarios"): [httpx.Response(401, json={"detail": "x"}), ALTA_OK]})
+    hcvet = HcvetSimulado({("POST", "/propietarios"): [httpx.Response(403, json={"detail": "x"}), ALTA_OK]})
     correr(procesador(repo, hcvet).procesar())
     alta = repo.de(u.id, s.ALTA)[0]
     assert alta.estado == s.FALLIDO

@@ -132,10 +132,13 @@ class ClienteHcvet:
         except httpx.HTTPError as exc:
             logger.warning("HCVet no disponible: %s", exc.__class__.__name__)
             raise ErrorHcvet(TEMPORAL, "No se pudo conectar con HCVet.") from exc
+        # Solo el recurso (sin DNI ni ids): «HCVet POST propietarios → 201».
+        recurso = ruta.split("/")[1] if "/" in ruta else ruta
         if respuesta.status_code >= 400:
             error = clasificar(respuesta)
-            logger.info("HCVet %s %s → %s", metodo, ruta.split("/")[1] if "/" in ruta else ruta, respuesta.status_code)
+            logger.warning("HCVet %s %s → %s", metodo, recurso, respuesta.status_code)
             raise error
+        logger.info("HCVet %s %s → %s", metodo, recurso, respuesta.status_code)
         return respuesta
 
     @staticmethod

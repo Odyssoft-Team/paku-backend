@@ -10,6 +10,23 @@ from starlette.middleware.base import BaseHTTPMiddleware
 from app.core.settings import settings
 from app.core.scheduler import start_scheduler, stop_scheduler
 
+
+def _configurar_logs() -> None:
+    """Los módulos registran con ``logging.getLogger(__name__)`` (``app.…``). Sin handler propio, uvicorn no los muestra
+    (nivel WARNING por defecto): la cola de HCVet y el scheduler no aparecían en ``docker logs``. Nivel: ``LOG_LEVEL``."""
+    import os
+
+    logger_app = logging.getLogger("app")
+    if not logger_app.handlers:
+        handler = logging.StreamHandler()
+        handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(name)s: %(message)s"))
+        logger_app.addHandler(handler)
+    logger_app.setLevel(os.getenv("LOG_LEVEL", "INFO").upper())
+    logger_app.propagate = False
+
+
+_configurar_logs()
+
 from app.modules.booking.api.router import router as booking_router
 from app.modules.cart.api.router import router as cart_router
 from app.modules.geo.api.router import router as geo_router

@@ -23,6 +23,20 @@ Que el cliente decida, con consentimientos explícitos y con evidencia guardada,
 HCVet; que Paku lo haga sin contraseñas ni duplicados, guarde el identificador de HCVet y le avise los cambios de sus
 datos básicos; y que todo funcione con HCVet caído, sin afectar las ventas de Paku.
 
+## Correcciones de operación (2026-11-29)
+
+Revisión pedida por el usuario tras el despliegue (el propietario no aparecía en HCVet):
+- Con la integración apagada, las decisiones se guardan y el alta queda encolada; al encenderla en Paku Admin, el job
+  (cada minuto) la envía. No hay que volver a aceptar los consentimientos.
+- Un 401 de HCVet (API Key de Paku rechazada) es configuración del servidor, no del cliente: la operación queda
+  pendiente (`CREDENCIAL_HCVET`), sin gastar intentos ni marcar el vínculo como fallido, y se reintenta cada 15 min
+  hasta que la clave se corrija. Antes quedaba fallida sin reintento.
+- Los registros de la integración (`logger.info` de la cola, del cliente y del job) no se veían en `docker logs`
+  porque la app no configuraba `logging`. Ahora se muestran (`LOG_LEVEL`, por defecto INFO), solo con el recurso y el
+  estado HTTP, sin DNI ni datos personales; los cambios del interruptor también se registran.
+- Paku Admin muestra la cola (Configuración → Parámetros → Integraciones) con filtro por estado y «Reintentar» para
+  fallidas, en conflicto o bloqueadas (usa `GET /admin/hcvet/operaciones` y `POST …/reintentar`, ya existentes).
+
 ## Fuera de alcance
 
 - Mascotas (Pet) y eventos (Pet-records): bloques propios.

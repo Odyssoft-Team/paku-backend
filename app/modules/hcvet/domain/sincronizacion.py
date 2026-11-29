@@ -81,6 +81,10 @@ ESPERA_VINCULO = "ESPERA_VINCULO"
 INTEGRACION_INACTIVA = "INTEGRACION_INACTIVA"
 HCVET_NO_DISPONIBLE = "HCVET_NO_DISPONIBLE"
 REINTENTOS_AGOTADOS = "REINTENTOS_AGOTADOS"
+# HCVet rechazó la API Key de Paku (401): es configuración del servidor, no del cliente. La operación espera sin gastar
+# intentos y se envía sola cuando se corrige la clave; nunca hay que volver a aceptar los consentimientos.
+CREDENCIAL_HCVET = "CREDENCIAL_HCVET"
+ESPERA_CREDENCIAL_MINUTOS = 15
 RECHAZADO = "RECHAZADO"
 CONFLICTO_HCVET = "CONFLICTO_HCVET"
 AUTORIZACION_NO_VIGENTE = "AUTORIZACION_NO_VIGENTE"

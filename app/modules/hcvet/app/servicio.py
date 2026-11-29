@@ -536,7 +536,13 @@ class ProcesadorHcvet:
         ahora = self.ahora()
         op.ultimo_error, op.actualizado_en = error.mensaje, ahora
         afecta = op.tipo == s.ALTA if afecta_vinculo is None else afecta_vinculo
-        if error.tipo == TEMPORAL:
+        if error.status == 401:
+            # Configuración de Paku (API Key), no un rechazo del dato: espera sin gastar intentos.
+            op.intentos = max(op.intentos - 1, 0)
+            op.estado, op.motivo, op.reintentable = s.PENDIENTE, s.CREDENCIAL_HCVET, True
+            op.proximo_intento_en = ahora + timedelta(minutes=s.ESPERA_CREDENCIAL_MINUTOS)
+            estado_vinculo = s.VINCULO_PENDIENTE
+        elif error.tipo == TEMPORAL:
             proximo = s.proximo_intento(op.intentos, ahora=ahora, retry_after=error.retry_after)
             op.estado, op.reintentable, op.proximo_intento_en = s.FALLIDO, proximo is not None, proximo
             op.motivo = s.HCVET_NO_DISPONIBLE if proximo else s.REINTENTOS_AGOTADOS
@@ -554,6 +560,9 @@ class ProcesadorHcvet:
             await self.repo.guardar_vinculo(vinculo)
 
 
+_activa_anterior: Optional[bool] = None
+
+
 async def procesar_operaciones_hcvet_job() -> None:
     """Scheduler: envía a HCVet las operaciones pendientes y los reintentos vencidos."""
     from app.core.db import AsyncSessionLocal
@@ -562,8 +571,13 @@ async def procesar_operaciones_hcvet_job() -> None:
     from app.modules.general_settings.app.flags import refrescar
     from app.modules.hcvet.infra.repositorio import PostgresRepositorioHcvet
 
+    global _activa_anterior
     await refrescar()  # feature 0029: el interruptor se cambia en Paku Admin, sin reiniciar
-    if not settings.HCVET_INTEGRACION_ACTIVA:
+    activa = settings.HCVET_INTEGRACION_ACTIVA
+    if activa != _activa_anterior:  # solo los cambios: no llena el log cada minuto
+        logger.info("Integración con HCVet %s", "activa: se procesa la cola" if activa else "apagada: no se envía nada")
+        _activa_anterior = activa
+    if not activa:
         return
     try:
         async with AsyncSessionLocal() as session:

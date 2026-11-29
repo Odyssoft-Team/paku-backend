@@ -13,3 +13,5 @@ Detalle y estado en `specs/integracion-hcvet/PAKU-HCVET-TASKS.md` (bloque C, `PA
 - [x] 009 Frontends (sin verificar en navegador/dispositivo)
 - [x] 010 API de administración de la cola
 - [x] 011 HCVet: alta sin evidencia y vinculación de acceso básico (D-105)
+- [x] 012 (2026-11-29) 401 de HCVet espera sin gastar intentos; logs de la app visibles; cola en Paku Admin
+- [ ] 013 Verificar en el servidor: encender la integración, revisar la cola y `docker logs` tras el despliegue
