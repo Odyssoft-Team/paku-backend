@@ -123,6 +123,10 @@ class Settings:
     # de contenedor (no el publicado al host para nginx) — ver servicio "culqi-backend".
     CULQI_PYTHON_BASE_URL: str = os.getenv("CULQI_PYTHON_BASE_URL", "http://culqi-backend:8080")
     CULQI_PYTHON_SERVICE_API_KEY: str = os.getenv("CULQI_PYTHON_SERVICE_API_KEY", "")
+    # Segundo culqi-python, con las llaves del comercio de la APP (Culqi afilia web y app por separado).
+    # Vacíos = la app sigue cobrando por el de la web (ver app/core/payment_channel.py).
+    CULQI_PYTHON_APP_BASE_URL: str = os.getenv("CULQI_PYTHON_APP_BASE_URL", "")
+    CULQI_PYTHON_APP_SERVICE_API_KEY: str = os.getenv("CULQI_PYTHON_APP_SERVICE_API_KEY", "")
 
 
 settings = Settings()

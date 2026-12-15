@@ -43,6 +43,7 @@ class PostgresOrderRepository:
             payment_status=PaymentStatus(r.payment_status),
             culqi_charge_id=r.culqi_charge_id,
             payment_method=PaymentMethod(r.payment_method) if r.payment_method else None,
+            payment_channel=r.payment_channel,
             parent_order_id=r.parent_order_id,
             service_step=r.service_step,
             service_steps_log=list(r.service_steps_log or []),
@@ -326,6 +327,18 @@ class PostgresOrderRepository:
         await self._session.commit()
         await self._session.refresh(model)
         return self._row_to_order(model)
+
+    async def set_payment_channel(self, *, id: UUID, user_id: UUID, channel: str) -> None:
+        """Anota con qué comercio de Culqi (web / app) se intenta cobrar la orden, antes del cargo,
+        para que la reconciliación de "verifying" consulte el culqi-python correcto."""
+        from app.modules.orders.infra.models import OrderModel
+        await self._ensure_ready()
+        model = await self._session.get(OrderModel, id)
+        if model is None or model.user_id != user_id:
+            raise ValueError("order_not_found")
+        if model.payment_channel != channel:
+            model.payment_channel = channel
+            await self._session.commit()
 
     async def confirm_cash_payment(self, *, id: UUID, groomer_id: UUID) -> Order:
         """

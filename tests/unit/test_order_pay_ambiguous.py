@@ -162,6 +162,10 @@ class _FakeOrdersRepository:
         )
         return self.order
 
+    async def set_payment_channel(self, *, id, user_id, channel):
+        self.channel = channel
+        self.order = replace(self.order, payment_channel=channel)
+
     async def set_verifying(self, *, id, user_id):
         self.calls.append("verifying")
         self.order = replace(self.order, payment_status=PaymentStatus.verifying)

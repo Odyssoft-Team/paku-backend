@@ -63,9 +63,17 @@ def _summary(result: Any) -> Any:
 class CulqiPythonClient:
     """Cliente servidor-a-servidor del adaptador culqi-python."""
 
-    def __init__(self) -> None:
-        self._base_url = settings.CULQI_PYTHON_BASE_URL
-        self._api_key = settings.CULQI_PYTHON_SERVICE_API_KEY
+    def __init__(self, channel: str = "web") -> None:
+        # Cada canal (web / app) es un comercio distinto en Culqi con su propio culqi-python.
+        # Quien llama resuelve el canal con app.core.payment_channel (cae a "web" si la app no
+        # está configurada).
+        self.channel = "app" if channel == "app" else "web"
+        if self.channel == "app":
+            self._base_url = settings.CULQI_PYTHON_APP_BASE_URL
+            self._api_key = settings.CULQI_PYTHON_APP_SERVICE_API_KEY
+        else:
+            self._base_url = settings.CULQI_PYTHON_BASE_URL
+            self._api_key = settings.CULQI_PYTHON_SERVICE_API_KEY
 
     def _headers(self, *, idempotency_key: Optional[str] = None) -> dict[str, str]:
         headers = {"Authorization": f"Bearer {self._api_key}"}

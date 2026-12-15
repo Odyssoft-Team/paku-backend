@@ -160,6 +160,7 @@ class Order:
     payment_status: PaymentStatus = PaymentStatus.pending  # estado del cobro en Culqi
     culqi_charge_id: Optional[str] = None   # chr_(test|live)_XXXXXXXXXXXXXXXX de Culqi
     payment_method: Optional[PaymentMethod] = None  # card | yape | cash; None hasta que se paga
+    payment_channel: Optional[str] = None  # "web" | "app": comercio de Culqi del cobro (None = web)
     parent_order_id: Optional[UUID] = None  # presente solo en "órdenes de ajuste" por recálculo
     service_step: Optional[str] = None       # paso actual del proceso (SERVICE_STEPS) con in_service
     service_steps_log: Optional[list] = None  # [{"step", "started_at"}]

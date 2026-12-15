@@ -7,6 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.auth import CurrentUser, get_current_user, require_roles
 from app.core.db import engine, get_async_session
+from app.core.payment_channel import PaymentChannel, get_payment_channel
 from app.modules.geo.infra.repository import PostgresDistrictRepository
 from app.modules.iam.infra.postgres_user_repository import PostgresUserRepository
 from app.modules.orders.api.schemas import (
@@ -641,10 +642,14 @@ async def pay_order(
     districts_repo: PostgresDistrictRepository = Depends(get_districts_repo),
     photos_repo: PostgresOrderPhotoRepository = Depends(get_photos_repo),
     session: AsyncSession = Depends(get_async_session),
+    channel: PaymentChannel = Depends(get_payment_channel),
 ) -> OrderOut:
     """
     Camino principal de pago: paku-backend orquesta el cobro contra culqi-python
     servidor-a-servidor (el frontend solo manda el token, ya tokenizado con Culqi.js).
+
+    El cobro va al comercio de Culqi del canal (cabecera X-Paku-Channel: app → comercio de la app;
+    sin cabecera → web). El token o la tarjeta deben ser de ese mismo comercio.
 
     antifraud_details se arma acá del lado del servidor (perfil del usuario + dirección
     de entrega de la orden) — el frontend no lo manda.
@@ -659,7 +664,7 @@ async def pay_order(
 
     order = await PayOrder(
         orders_repo=repo,
-        culqi_client=CulqiPythonClient(),
+        culqi_client=CulqiPythonClient(channel),
         users_repo=users_repo,
         districts_repo=districts_repo,
         photos_repo=photos_repo,

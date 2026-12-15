@@ -54,6 +54,10 @@ class OrderModel(Base):
     payment_status: Mapped[str] = mapped_column(String(20), nullable=False, default="pending")
     culqi_charge_id: Mapped[Optional[str]] = mapped_column(String(60), nullable=True)
     payment_method: Mapped[Optional[str]] = mapped_column(String(10), nullable=True)
+    # Comercio de Culqi con el que se intentó/cobró: "web" | "app" (null = web, órdenes anteriores).
+    # Lo usa la reconciliación para consultar el culqi-python correcto; las devoluciones se hacen
+    # desde el panel de Culqi de ese comercio.
+    payment_channel: Mapped[Optional[str]] = mapped_column(String(10), nullable=True)
 
     # Proceso del servicio (pedido 3): paso actual, bitácora de pasos y addons realizados.
     service_step: Mapped[Optional[str]] = mapped_column(String(20), nullable=True)

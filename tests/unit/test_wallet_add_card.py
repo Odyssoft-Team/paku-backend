@@ -35,7 +35,7 @@ class _FakeCardsRepository:
         self.cards = []
         self.fail_add = fail_add
 
-    async def list_cards(self, user_id):
+    async def list_cards(self, user_id, provider=None):
         return self.cards
 
     async def add_card(self, card):
@@ -444,7 +444,7 @@ def test_wallet_route_uses_only_authenticated_user_id(monkeypatch, user_id):
     monkeypatch.setattr(wallet_router, "AddCard", _AddCardSpy)
     monkeypatch.setattr(wallet_router, "PostgresPaymentCustomerRepository", lambda **_kwargs: object())
     monkeypatch.setattr(wallet_router, "PostgresUserRepository", lambda **_kwargs: object())
-    monkeypatch.setattr(wallet_router, "CulqiPythonClient", lambda: object())
+    monkeypatch.setattr(wallet_router, "CulqiPythonClient", lambda *_args: object())
     current = CurrentUser(
         id=user_id,
         email="owner@example.test",

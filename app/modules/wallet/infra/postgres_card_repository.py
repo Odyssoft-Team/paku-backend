@@ -80,14 +80,15 @@ class PostgresCardRepository:
             raise
         return card
 
-    async def remove_card(self, card_id: UUID, user_id: UUID) -> bool:
+    async def remove_card(self, card_id: UUID, user_id: UUID, *, provider: Optional[str] = None) -> bool:
         from app.modules.wallet.infra.models import WalletCardModel
-        result = await self._session.execute(
-            select(WalletCardModel).where(
-                WalletCardModel.id == card_id,
-                WalletCardModel.user_id == user_id,
-            )
+        query = select(WalletCardModel).where(
+            WalletCardModel.id == card_id,
+            WalletCardModel.user_id == user_id,
         )
+        if provider is not None:
+            query = query.where(WalletCardModel.provider == provider)
+        result = await self._session.execute(query)
         row = result.scalar_one_or_none()
         if row is None:
             return False
@@ -95,23 +96,24 @@ class PostgresCardRepository:
         await self._session.commit()
         return True
 
-    async def set_default(self, card_id: UUID, user_id: UUID) -> Optional[Card]:
+    async def set_default(self, card_id: UUID, user_id: UUID, *, provider: Optional[str] = None) -> Optional[Card]:
         from app.modules.wallet.infra.models import WalletCardModel
-        # Verificar que la tarjeta existe y pertenece al usuario
-        result = await self._session.execute(
-            select(WalletCardModel).where(
-                WalletCardModel.id == card_id,
-                WalletCardModel.user_id == user_id,
-            )
+        # Verificar que la tarjeta existe, pertenece al usuario y (si se indica) al canal
+        query = select(WalletCardModel).where(
+            WalletCardModel.id == card_id,
+            WalletCardModel.user_id == user_id,
         )
+        if provider is not None:
+            query = query.where(WalletCardModel.provider == provider)
+        result = await self._session.execute(query)
         target = result.scalar_one_or_none()
         if target is None:
             return None
 
-        # Quitar default de todas las tarjetas del usuario
+        # Quitar default de las tarjetas del usuario en el mismo canal (cada canal tiene la suya)
         await self._session.execute(
             update(WalletCardModel)
-            .where(WalletCardModel.user_id == user_id)
+            .where(WalletCardModel.user_id == user_id, WalletCardModel.provider == target.provider)
             .values(is_default=False)
         )
         # Marcar la seleccionada como default
@@ -133,12 +135,13 @@ class PostgresCardRepository:
     # Read
     # ------------------------------------------------------------------
 
-    async def list_cards(self, user_id: UUID) -> List[Card]:
+    async def list_cards(self, user_id: UUID, *, provider: Optional[str] = None) -> List[Card]:
         from app.modules.wallet.infra.models import WalletCardModel
+        query = select(WalletCardModel).where(WalletCardModel.user_id == user_id)
+        if provider is not None:
+            query = query.where(WalletCardModel.provider == provider)
         result = await self._session.execute(
-            select(WalletCardModel)
-            .where(WalletCardModel.user_id == user_id)
-            .order_by(WalletCardModel.is_default.desc(), WalletCardModel.created_at)
+            query.order_by(WalletCardModel.is_default.desc(), WalletCardModel.created_at)
         )
         return [self._row_to_card(r) for r in result.scalars().all()]
 

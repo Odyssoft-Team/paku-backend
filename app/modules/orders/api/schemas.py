@@ -42,6 +42,9 @@ class OrderOut(BaseModel):
     payment_note: Optional[str] = None
     payment_registered_by: Optional[UUID] = None
     payment_registered_at: Optional[datetime] = None
+    # Comercio de Culqi del cobro: "web" | "app" (null = web). Indica en qué panel de Culqi buscar el
+    # cargo o hacer una devolución.
+    payment_channel: Optional[str] = None
     parent_order_id: Optional[UUID] = None  # presente solo en órdenes de ajuste
     # Proceso del servicio (solo con status=in_service): reception → bath → drying → finishing → return
     service_step: Optional[str] = None

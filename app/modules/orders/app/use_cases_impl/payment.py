@@ -244,6 +244,11 @@ class PayOrder:
             delivery_address_snapshot=order.delivery_address_snapshot,
         )
 
+        # Antes del cargo: si queda en "verifying", la reconciliación debe consultar el mismo comercio.
+        await self.orders_repo.set_payment_channel(
+            id=order_id, user_id=user_id, channel=getattr(self.culqi_client, "channel", "web")
+        )
+
         try:
             response = await self.culqi_client.create_charge(
                 order_id=str(order.id),

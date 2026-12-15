@@ -65,14 +65,18 @@ async def _reconcile_verifying_payments_job() -> None:
             from app.modules.notifications.infra.postgres_notification_repository import PostgresNotificationRepository
             from app.modules.notifications.app.use_cases import CreateNotification
 
+            from app.core.payment_channel import channel_of
+
             orders_repo = PostgresOrderRepository(session=session, engine=engine)
-            culqi_client = CulqiPythonClient()
+            # Un cliente por comercio de Culqi: cada orden se reconcilia contra el canal con el que se cobró.
+            culqi_clients = {"web": CulqiPythonClient("web"), "app": CulqiPythonClient("app")}
 
             verifying_orders = await orders_repo.list_verifying_orders()
             resolved = 0
             escalated = 0
 
             for order in verifying_orders:
+                culqi_client = culqi_clients[channel_of(order.payment_channel)]
                 payments = await culqi_client.find_payments(order_id=str(order.id))
                 resolution, payment = _resolve_payment_records(payments)
 

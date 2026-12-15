@@ -7,6 +7,7 @@ from fastapi import HTTPException, status
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.core.culqi_client import CulqiOperationAmbiguous, CulqiOperationFailed, CulqiPythonClient
+from app.core.payment_channel import PaymentChannel, provider_for
 from app.modules.iam.domain.user import UserRepository
 from app.modules.wallet.domain.card import Card
 from app.modules.wallet.domain.payment_customer import PaymentCustomerRepository
@@ -44,7 +45,9 @@ class AddCard:
                 detail="Invalid card expiration",
             )
 
-        provider = "culqi"
+        # El Customer y la Card viven en el comercio de Culqi del canal (web o app): cada canal
+        # tiene su propio Customer y sus propias tarjetas.
+        provider = provider_for(getattr(self.culqi_client, "channel", "web"))
         payment_customer = await self.customers_repo.get_by_user_and_provider(
             user_id=user_id,
             provider=provider,
@@ -195,7 +198,7 @@ class AddCard:
                 },
             )
 
-        existing_cards = await self.repo.list_cards(user_id)
+        existing_cards = await self.repo.list_cards(user_id, provider=provider)
 
         card = Card.new(
             user_id=user_id,
@@ -228,18 +231,20 @@ class AddCard:
 
 @dataclass
 class ListCards:
+    """Solo las tarjetas del canal: las de otro comercio de Culqi no se pueden cobrar desde aquí."""
+
     repo: PostgresCardRepository
 
-    async def execute(self, *, user_id: UUID) -> list[Card]:
-        return await self.repo.list_cards(user_id)
+    async def execute(self, *, user_id: UUID, channel: PaymentChannel = "web") -> list[Card]:
+        return await self.repo.list_cards(user_id, provider=provider_for(channel))
 
 
 @dataclass
 class RemoveCard:
     repo: PostgresCardRepository
 
-    async def execute(self, *, card_id: UUID, user_id: UUID) -> None:
-        success = await self.repo.remove_card(card_id, user_id)
+    async def execute(self, *, card_id: UUID, user_id: UUID, channel: PaymentChannel = "web") -> None:
+        success = await self.repo.remove_card(card_id, user_id, provider=provider_for(channel))
         if not success:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
@@ -251,12 +256,11 @@ class RemoveCard:
 class SetDefaultCard:
     repo: PostgresCardRepository
 
-    async def execute(self, *, card_id: UUID, user_id: UUID) -> Card:
-        card = await self.repo.set_default(card_id, user_id)
+    async def execute(self, *, card_id: UUID, user_id: UUID, channel: PaymentChannel = "web") -> Card:
+        card = await self.repo.set_default(card_id, user_id, provider=provider_for(channel))
         if not card:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail="Card not found",
             )
-        return card
         return card
