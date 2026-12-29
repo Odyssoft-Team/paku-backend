@@ -12,7 +12,8 @@ load_dotenv()  # fallback: .env (Docker lo inyecta directamente, no necesita est
 class Settings:
     APP_NAME: str = os.getenv("APP_NAME", "Paku Backend")
     ENV: str = os.getenv("ENV", "development")
-    DEBUG: bool = os.getenv("DEBUG", "true").lower() == "true"
+    # Apagado por defecto: en true imprime cada consulta SQL (con datos de clientes) y devuelve trazas en los 500.
+    DEBUG: bool = os.getenv("DEBUG", "false").lower() == "true"
     ROOT_PATH: str = os.getenv("ROOT_PATH", "")
 
     # Feature 0027 (registro con DNI) y feature 0029: DNI_OBLIGATORIO ya no se lee del entorno. Es el interruptor

@@ -42,6 +42,10 @@ async def _cleanup_job() -> None:
         logger.exception("cleanup_job failed")
 
 
+# Órdenes ya avisadas como atascadas: se avisa una vez por proceso, no en cada corrida.
+_escalated_orders: set = set()
+
+
 async def _reconcile_verifying_payments_job() -> None:
     """
     Resuelve órdenes en payment_status=verifying: se intentó cobrar pero no se pudo
@@ -119,6 +123,9 @@ async def _reconcile_verifying_payments_job() -> None:
                 age_minutes = (now - order.updated_at).total_seconds() / 60
                 if age_minutes >= _VERIFYING_ESCALATION_MINUTES:
                     escalated += 1
+                    if order.id in _escalated_orders:
+                        continue
+                    _escalated_orders.add(order.id)
                     logger.warning(
                         "reconcile_verifying_payments: order %s lleva %.0f min en "
                         "verifying sin resolución — requiere revisión manual",
