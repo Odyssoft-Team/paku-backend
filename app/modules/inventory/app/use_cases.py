@@ -481,6 +481,11 @@ class SaveRecipe:
             raise _error(status.HTTP_404_NOT_FOUND, "TARGET_NOT_FOUND", "Servicio o adicional no encontrado.")
         supplies = await self.repo.get_supplies(list({l["supply_id"] for c in cells for l in c.get("lines") or []}))
         new_cells = recipe_cells(cells, supplies)
+        inactive = sorted({supplies[l.supply_id].name for c in new_cells for l in c.lines
+                           if not supplies[l.supply_id].is_active})
+        if inactive:   # la receta lo descontaría y la tienda dejaría de vender el servicio
+            raise _error(status.HTTP_409_CONFLICT, "SUPPLY_INACTIVE",
+                         "Hay insumos desactivados en la receta: " + ", ".join(inactive) + ". Quítalos o reactívalos.")
         current = (await self.repo.current_recipes_for([target_id])).get(target_id)
         if same_cells(new_cells, current.cells if current else []):
             raise _error(status.HTTP_409_CONFLICT, "RECIPE_UNCHANGED", "La receta no tiene cambios.")

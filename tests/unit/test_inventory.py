@@ -663,6 +663,15 @@ def test_recipe_validations():
     assert exc.value.status_code == 404
 
 
+def test_recipe_rejects_inactive_supply():
+    repo = _Repo()
+    water = _supply(repo, name="Agua")
+    _run(repo.update_supply(water.id, {"is_active": False}))
+    with pytest.raises(HTTPException) as exc:
+        _save(repo, [_cell("mestizo", T3, lines=[(water, 10)])])
+    assert exc.value.detail["code"] == "SUPPLY_INACTIVE"
+
+
 def test_recipe_repository_roundtrip_sqlite():
     """Guardar y leer la tabla con el repositorio real (celdas, insumos y versión vigente)."""
     async def scenario():
