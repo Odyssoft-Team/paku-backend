@@ -1,16 +1,18 @@
+# Despliegue en la VM: sin puertos publicados; el proxy Caddy llega por la red odyssoft-net.
+# Para desarrollo local usar docker-compose.dev.yml.
 services:
   paku-backend:
     build:
       context: .
     container_name: paku-backend
-    restart: always
+    restart: unless-stopped
     env_file:
       - .env
-    ports:
-      - "8000:8000"
+    expose:
+      - "8000"
     networks:
-      - paku-net
+      - odyssoft-net
 
 networks:
-  paku-net:
+  odyssoft-net:
     external: true

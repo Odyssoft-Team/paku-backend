@@ -108,6 +108,8 @@ python -c "from app.modules.pets.infra.models import PetModel; print('Pets model
 
 ## 🖥️ SERVER (con Docker)
 
+> En el servidor el contenedor no publica puertos: el proxy Caddy llega por la red `odyssoft-net`. Los ejemplos con `localhost:8000` son para desarrollo local.
+
 ### 🐳 Docker
 ```bash
 # Build + levantar todos los servicios
